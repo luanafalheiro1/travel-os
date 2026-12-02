@@ -55,6 +55,7 @@ export function hop(a: { lat: number; lng: number }, b: { lat: number; lng: numb
   const km = distKm(a, b) * 1.3; // ruas não são linha reta
   if (km < 0.08) return { mode: 'walk' as const, min: 1, km };
   if (km <= 2.2) return { mode: 'walk' as const, min: Math.max(1, Math.round(km / 4.8 * 60)), km };
+  if (km > 40) return { mode: 'long' as const, min: 0, km: distKm(a, b) }; // trem ou avião: o tempo depende do horário
   return { mode: 'transit' as const, min: Math.round(12 + km * 2.6), km };
 }
 export const fmtKm = (km: number) => km < 1 ? `${Math.round(km * 100) * 10} m` : `${km.toFixed(1).replace('.', ',')} km`;

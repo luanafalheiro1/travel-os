@@ -4,6 +4,7 @@ import { update, useDB } from '../lib/store';
 import { cls, uid } from '../lib/util';
 import type { Note } from '../types';
 import { Empty } from '../components/bits';
+import Wishes from './Wishes';
 
 const when = (ts: number) => new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
@@ -24,13 +25,13 @@ export default function Mural() {
   return (
     <div className="stack-lg">
       <div className="row wrap">
-        <div><span className="eyebrow">{db.settings.spaceName || 'PeLu pelo Mundo'}</span><h1>Nós dois</h1><p className="muted">Recados de um para o outro e anotações das viagens.</p></div>
+        <div><span className="eyebrow">{db.settings.spaceName || 'PeLu pelo Mundo'}</span><h1>Nós dois</h1><p className="muted">Recados, anotações e a lista de desejos de vocês.</p></div>
         <span className="sp" />
         <div className="seg" role="group" aria-label="Quem está escrevendo">
           {people.map(p => <button key={p} className={me === p ? 'on' : ''} aria-pressed={me === p} onClick={() => setWho(p)}>Sou {p}</button>)}
         </div>
       </div>
-      <p className="note-sync small">Por enquanto, recados e anotações ficam salvos neste aparelho. Para o outro ver no celular dele, falta ligar a sincronização.</p>
+      <p className="note-sync small">Por enquanto, recados, anotações e desejos ficam salvos neste aparelho. Para o outro ver no celular dele, falta ligar a sincronização.</p>
 
       <div className="mural">
         <section className="card pad stack">
@@ -75,6 +76,7 @@ export default function Mural() {
           </div>
         </section>
       </div>
+      <Wishes me={me} />
     </div>
   );
 }

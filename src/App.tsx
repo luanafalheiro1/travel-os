@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { HashRouter, NavLink, Route, Routes, useLocation, useMatch } from 'react-router-dom';
-import { Compass, Heart, Home as HomeIcon, Luggage, MapPinned, Moon, Settings as Cog, Sun } from 'lucide-react';
+import { Compass, Heart, Home as HomeIcon, Images, Luggage, MapPinned, Moon, Settings as Cog, Sun, WifiOff } from 'lucide-react';
 import { update, useDB } from './lib/store';
 import { ensureMaps } from './lib/gmaps';
 import { Clock } from './components/bits';
@@ -12,6 +12,7 @@ import Places from './pages/Places';
 import Explore from './pages/Explore';
 import Settings from './pages/Settings';
 import Mural from './pages/Mural';
+import Memories from './pages/Memories';
 
 const ToastCtx = createContext<(m: string) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
@@ -19,8 +20,9 @@ export const useToast = () => useContext(ToastCtx);
 const NAV = [
   { to: '/', label: 'Início', icon: HomeIcon, end: true },
   { to: '/viagens', label: 'Viagens', icon: Luggage },
-  { to: '/lugares', label: 'Meus lugares', icon: MapPinned },
+  { to: '/memorias', label: 'Memórias', icon: Images },
   { to: '/explorar', label: 'Explorar', icon: Compass },
+  { to: '/lugares', label: 'Meus lugares', icon: MapPinned, desk: true },
   { to: '/nos', label: 'Nós dois', icon: Heart },
 ];
 
@@ -40,7 +42,14 @@ function ThemeToggle() {
     onClick={() => update(d => { d.settings.theme = dark ? 'light' : 'dark'; })}>{dark ? <Sun size={18} /> : <Moon size={18} />}</button>;
 }
 
+function useOnline() {
+  const [on, setOn] = useState(() => navigator.onLine);
+  useEffect(() => { const a = () => setOn(true), b = () => setOn(false); addEventListener('online', a); addEventListener('offline', b); return () => { removeEventListener('online', a); removeEventListener('offline', b); }; }, []);
+  return on;
+}
+
 function Shell() {
+  const online = useOnline();
   const db = useDB();
   const loc = useLocation();
   const m = useMatch('/viagem/:id/*');
@@ -62,6 +71,7 @@ function Shell() {
           <NavLink to="/config" className="icon-btn" aria-label="Configurações"><Cog size={18} /></NavLink>
         </div>
       </header>
+      {!online && <div className="offline-bar" role="status"><WifiOff size={15} />Sem internet. Roteiro, reservas, documentos e fotos continuam aqui; mapas, fotos do Google, clima e câmbio voltam quando a conexão voltar.</div>}
       <main className="page">
         <Routes>
           <Route path="/" element={<Home />} />
@@ -72,11 +82,12 @@ function Shell() {
           <Route path="/explorar" element={<Explore />} />
           <Route path="/config" element={<Settings />} />
           <Route path="/nos" element={<Mural />} />
+          <Route path="/memorias" element={<Memories />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>
       <nav className="bottomnav">
-        {NAV.map(n => <NavLink key={n.to} to={n.to} end={n.end}><n.icon size={21} /><span>{n.label}</span></NavLink>)}
+        {NAV.filter(n => !n.desk).map(n => <NavLink key={n.to} to={n.to} end={n.end}><n.icon size={21} /><span>{n.label}</span></NavLink>)}
         <NavLink to="/config"><Cog size={21} /><span>Ajustes</span></NavLink>
       </nav>
     </>

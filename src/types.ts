@@ -101,6 +101,7 @@ export interface Trip {
   planNote?: string;
   cover?: Cover;
   cityCovers?: Record<string, Cover>;
+  purchases?: Purchase[];
 }
 
 export interface SavedPlace extends PlaceRef {
@@ -113,7 +114,28 @@ export interface SavedPlace extends PlaceRef {
   addedAt: number;
 }
 
-export interface Photo { id: string; trip: string; day: string; caption: string; ts: number }
+export interface Photo { id: string; trip: string; day: string; caption: string; ts: number; fav?: boolean }
+
+/** Passeios, ingressos e transportes ainda a comprar, com o histórico de preços pesquisados. */
+export type Currency = 'EUR' | 'GBP' | 'CHF' | 'USD' | 'BRL';
+export interface PricePoint { id: string; date: string; value: number; currency: Currency; site?: string; note?: string }
+export interface Purchase {
+  id: string;
+  kind: 'passeio' | 'transporte';
+  name: string;
+  city?: string;
+  date?: string;
+  site?: string;
+  url?: string;
+  people?: number;
+  status: 'pesquisando' | 'comprado';
+  prices: PricePoint[];
+  paid?: { value: number; currency: Currency };
+  note?: string;
+}
+
+/** Lista de desejos do casal: destinos e experiências para um dia. */
+export interface Wish { id: string; title: string; kind: 'destino' | 'experiência' | 'comida' | 'outro'; where?: string; priority: 1 | 2 | 3; when?: string; budget?: string; note?: string; url?: string; by?: string; done?: boolean; ts: number }
 
 export interface Settings { mapsKey: string; mapId: string; homeCity: string; homeTz: string; theme?: 'auto' | 'light' | 'dark'; spaceName?: string; people?: [string, string] }
 
@@ -136,5 +158,6 @@ export interface DB {
   docs?: Doc[];
   board?: Message[];
   notes?: Note[];
+  wishes?: Wish[];
   customCities?: Record<string, { lat: number; lng: number; tz: string; country: string; q: string }>;
 }

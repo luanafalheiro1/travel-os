@@ -30,6 +30,8 @@ function persist() {
     subs.forEach(f => f());
   }, 250);
 }
+// grava logo as atualizações de dados aplicadas ao abrir (senão os ids mudam a cada abertura)
+persist();
 
 /** Altera o banco: recebe um rascunho clonado que pode ser modificado. */
 export function update(fn: (draft: DB) => void) {

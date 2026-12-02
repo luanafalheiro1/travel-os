@@ -10,7 +10,7 @@ import { AlertTriangle, ArrowDownUp, Clock, ExternalLink, Footprints, TrainFront
 import { updateTrip } from '../../lib/store';
 import { locate, useMaps } from '../../lib/gmaps';
 import { cityInfo } from '../../data/cities';
-import { WD, MO, cls, fmtKm, fmtShort, gmPlace, hop, pd, toMin, fromMin, today } from '../../lib/util';
+import { WD, MO, cls, distKm, fmtKm, fmtShort, gmPlace, hop, pd, toMin, fromMin, today } from '../../lib/util';
 import { CATEGORIES, type Day, type Item, type Trip } from '../../types';
 import { PlaceDrawer, PlaceSearch, itemFrom } from '../../components/places';
 import GMap from '../../components/GMap';
@@ -98,6 +98,7 @@ function Row({ it, t, day, bad, onOpen, color, idx, photo }: { it: Item; t: Trip
       <input type="checkbox" checked={!!it.done} onChange={e => set(x => { x.done = e.target.checked; })} aria-label={`Feito: ${it.name}`} />
       <div className="it-time">
         <input type="time" value={it.time || ''} onChange={e => set(x => { x.time = e.target.value || undefined; })} aria-label={`Horário de ${it.name}`} className={cls(bad && 'bad')} />
+        {it.time && <button className="time-clear" onClick={() => set(x => { x.time = undefined; })} aria-label={`Tirar o horário de ${it.name}`} title="Sem horário">sem horário</button>}
         {it.time && it.duration ? <small>até {fromMin(toMin(it.time)! + it.duration)}</small> : null}
       </div>
       <button className="it-main" onClick={onOpen}>
@@ -136,12 +137,21 @@ function Row({ it, t, day, bad, onOpen, color, idx, photo }: { it: Item; t: Trip
   );
 }
 
-function IdeaRow({ it, onOpen }: { it: Item; onOpen: () => void }) {
+function nearest(it: Item, pool: Item[]) {
+  const a = coord(it); if (!a) return null;
+  let best: { it: Item; km: number } | null = null;
+  pool.forEach(x => { const b = coord(x); if (!b || x.id === it.id) return; const km = distKm(a, b); if (!best || km < best.km) best = { it: x, km }; });
+  return best as { it: Item; km: number } | null;
+}
+
+function IdeaRow({ it, onOpen, dayItems }: { it: Item; onOpen: () => void; dayItems: Item[] }) {
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: 'idea:' + it.id });
+  const n0 = nearest(it, dayItems); const near = n0 && n0.km < 25 ? n0 : null;
   return (
     <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className="idea-row">
       <button className="grip" {...attributes} {...listeners} aria-label={`Arrastar ${it.name}`}><GripVertical size={16} /></button>
-      <button className="it-main" onClick={onOpen}><span className="it-name">{it.name}</span>{it.address && <span className="it-note">{it.address}</span>}</button>
+      <button className="it-main" onClick={onOpen}><span className="it-name">{it.name}</span>
+        {near ? <span className={cls('it-note', near.km < 1.5 && 'near-ok')}>📍 {fmtKm(near.km)} de {near.it.name}</span> : it.address && <span className="it-note">{it.address}</span>}</button>
     </li>
   );
 }
@@ -211,8 +221,8 @@ export default function Itinerary({ t }: { t: Trip }) {
   const missing = day.items.filter(i => !i.geo && i.q !== null);
   const routes = dayRouteLinks(day.items);
   const pts = day.items.map(coord).filter(Boolean) as { lat: number; lng: number }[];
-  let walkKm = 0, moveMin = 0;
-  for (let k = 1; k < pts.length; k++) { const h = hop(pts[k - 1], pts[k]); moveMin += h.min; if (h.mode === 'walk') walkKm += h.km; }
+  let walkKm = 0, moveMin = 0, longLegs = 0;
+  for (let k = 1; k < pts.length; k++) { const h = hop(pts[k - 1], pts[k]); if (h.mode === 'long') { longLegs++; continue; } moveMin += h.min; if (h.mode === 'walk') walkKm += h.km; }
 
   return (
     <DndContext sensors={sensors} collisionDetection={collide} onDragStart={onStart} onDragEnd={onEnd} onDragCancel={() => setDragging(null)}>
@@ -221,7 +231,7 @@ export default function Itinerary({ t }: { t: Trip }) {
           <div className="days-list">
             {t.days.map((d, i) => <DayChip key={d.date} d={d} i={i} active={d.date === day.date} onClick={() => pick(d.date)} count={d.items.length} />)}
           </div>
-          <IdeasBin ideas={ideas} onOpen={setOpen} />
+          <IdeasBin ideas={ideas} onOpen={setOpen} dayItems={day.items} />
         </aside>
 
         <section className="day-col card pad">
@@ -245,10 +255,11 @@ export default function Itinerary({ t }: { t: Trip }) {
 
           <div className="row wrap" style={{ gap: 6 }}>
             <button className="btn btn-sm" onClick={() => setDay(d => { d.items = [...d.items].sort((a, b) => (a.time || '99').localeCompare(b.time || '99')); })}><Clock size={14} />Ordenar por horário</button>
-            <button className="btn btn-sm" disabled={day.items.filter(i => !i.time && i.geo).length < 3} onClick={() => { setDay(d => { d.items = byProximity(d.items); }); toast('Reordenei os lugares sem horário pela proximidade.'); }}><ArrowDownUp size={14} />Otimizar trajeto</button>
+            <button className="btn btn-sm" disabled={day.items.filter(i => !i.time && coord(i)).length < 3} onClick={() => { setDay(d => { d.items = byProximity(d.items); }); toast('Reordenei os lugares sem horário pela proximidade.'); }}><ArrowDownUp size={14} />Otimizar trajeto</button>
             {routes.map((u, k) => <a key={u} className="btn btn-sm" href={u} target="_blank" rel="noopener"><Route size={14} />Rota no Google Maps{routes.length > 1 ? ` ${k + 1}/${routes.length}` : ''}</a>)}
           </div>
-          {pts.length > 1 && <p className="muted small row"><Footprints size={14} />Neste dia: ≈ {fmtKm(walkKm)} a pé e ≈ {Math.round(moveMin / 5) * 5} min de deslocamento no total (estimativa).</p>}
+          {pts.length > 1 && <p className="muted small row"><Footprints size={14} />Neste dia: ≈ {fmtKm(walkKm)} a pé e ≈ {Math.round(moveMin / 5) * 5} min de deslocamento no total (estimativa){longLegs ? ', fora o trem de ida e volta' : ''}.</p>}
+          <DistanceTable items={day.items} />
           {bad.size > 0 && <p className="tag warn" style={{ alignSelf: 'start' }}><AlertTriangle size={14} />Há horários sobrepostos neste dia. Confira os itens marcados.</p>}
 
           <SortableContext items={day.items.map(i => i.id)} strategy={verticalListSortingStrategy}>
@@ -261,7 +272,7 @@ export default function Itinerary({ t }: { t: Trip }) {
                   '&origin=' + encodeURIComponent(prev.geo ? `${prev.geo.lat},${prev.geo.lng}` : (prev.q || prev.name)) + '&destination=' + encodeURIComponent(it.geo ? `${it.geo.lat},${it.geo.lng}` : (it.q || it.name));
                 return (
                   <Fragment key={it.id}>
-                    {h && <li className="hop"><span className="hop-line" /><span>{h.mode === 'walk' ? <Footprints size={14} /> : <TrainFront size={14} />}≈ {h.min} min {h.mode === 'walk' ? 'a pé' : 'de metrô ou ônibus'} · {fmtKm(h.km)}</span><a href={dir} target="_blank" rel="noopener">trajeto exato ↗</a></li>}
+                    {h && <li className="hop"><span className="hop-line" /><span>{h.mode === 'walk' ? <Footprints size={14} /> : <TrainFront size={14} />}{h.mode === 'long' ? `Trecho longo (trem ou avião) · ${Math.round(h.km)} km em linha reta` : `≈ ${h.min} min ${h.mode === 'walk' ? 'a pé' : 'de metrô ou ônibus'} · ${fmtKm(h.km)}`}</span><a href={dir} target="_blank" rel="noopener">trajeto exato ↗</a></li>}
                     <Row it={it} t={t} day={day.date} bad={bad.has(it.id)} onOpen={() => setOpen(it)} color={color} idx={num} photo={status === 'ready'} />
                   </Fragment>
                 );
@@ -296,15 +307,38 @@ export default function Itinerary({ t }: { t: Trip }) {
   );
 }
 
-function IdeasBin({ ideas, onOpen }: { ideas: Item[]; onOpen: (i: Item) => void }) {
+function IdeasBin({ ideas, onOpen, dayItems }: { ideas: Item[]; onOpen: (i: Item) => void; dayItems: Item[] }) {
   const { setNodeRef, isOver } = useDroppable({ id: 'ideas-bin' });
   return (
     <div ref={setNodeRef} className={cls('ideas-bin card', isOver && 'over')}>
       <b className="row"><Lightbulb size={16} />Ideias sem dia <small className="muted">({ideas.length})</small></b>
       <SortableContext items={ideas.map(i => 'idea:' + i.id)} strategy={verticalListSortingStrategy}>
-        <ul>{ideas.map(i => <IdeaRow key={i.id} it={i} onOpen={() => onOpen(i)} />)}</ul>
+        <ul>{[...ideas].sort((a, b) => (nearest(a, dayItems)?.km ?? 1e9) - (nearest(b, dayItems)?.km ?? 1e9)).map(i => <IdeaRow key={i.id} it={i} onOpen={() => onOpen(i)} dayItems={dayItems} />)}</ul>
       </SortableContext>
+      {ideas.length > 0 && dayItems.some(coord) && <small className="muted">Ordenadas pela distância até os lugares do dia aberto.</small>}
       {!ideas.length && <small className="muted">Solte aqui o que ainda não tem dia. Lugares salvos em Explorar também aparecem aqui.</small>}
     </div>
+  );
+}
+
+/** Tabela de distâncias (em linha reta) entre os lugares do dia, para decidir a ordem. */
+function DistanceTable({ items }: { items: Item[] }) {
+  const pts = items.filter(coord).slice(0, 12);
+  if (pts.length < 3) return null;
+  const short = (n: string) => n.length > 16 ? n.slice(0, 15) + '…' : n;
+  return (
+    <details className="dist">
+      <summary>Distância entre os lugares do dia (km)</summary>
+      <div className="dist-wrap">
+        <table>
+          <thead><tr><th />{pts.map((p, k) => <th key={p.id} title={p.name}>{k + 1}</th>)}</tr></thead>
+          <tbody>{pts.map((a, i) => (
+            <tr key={a.id}><th title={a.name}>{i + 1}. {short(a.name)}</th>
+              {pts.map((b, j) => { if (i === j) return <td key={b.id} className="self">·</td>; const km = distKm(coord(a)!, coord(b)!); return <td key={b.id} className={km < 1 ? 'n1' : km < 3 ? 'n2' : km < 10 ? 'n3' : 'n4'}>{km < 10 ? km.toFixed(1).replace('.', ',') : Math.round(km)}</td>; })}
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <small className="muted">Linha reta, sem contar ruas. Verde: menos de 1 km (a pé fácil). Os números da linha são os mesmos do mapa.</small>
+    </details>
   );
 }

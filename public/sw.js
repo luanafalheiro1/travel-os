@@ -1,9 +1,26 @@
-// Guarda o app para abrir mesmo com internet fraca. Mapas e fotos do Google continuam precisando de conexão.
-const C = 'travelos-v1';
-self.addEventListener('install', e => { self.skipWaiting(); });
+// Modo sem internet: guarda o app, as fontes e as últimas cotações e previsões.
+// Mapas e fotos do Google continuam precisando de conexão.
+const C = 'travelos-v2';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png'];
+const SWR = ['fonts.googleapis.com', 'fonts.gstatic.com', 'api.open-meteo.com', 'api.frankfurter.app', 'open.er-api.com'];
+
+self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+
+const put = (req, res) => { if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(C).then(c => c.put(req, copy)); } return res; };
+
 self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(r => { const copy = r.clone(); caches.open(C).then(c => c.put(e.request, copy)); return r; }).catch(() => caches.match(e.request).then(r => r || caches.match('./'))));
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const u = new URL(req.url);
+  if (u.origin === location.origin) {
+    // arquivos com hash no nome nunca mudam: cache primeiro
+    if (u.pathname.includes('/assets/')) { e.respondWith(caches.match(req).then(r => r || fetch(req).then(res => put(req, res)))); return; }
+    // páginas e o resto: rede primeiro, cache se estiver sem internet
+    e.respondWith(fetch(req).then(res => put(req, res)).catch(() => caches.match(req).then(r => r || caches.match('./index.html') || caches.match('./'))));
+    return;
+  }
+  if (u.hostname.startsWith('fonts.')) { e.respondWith(caches.match(req).then(r => r || fetch(req).then(res => put(req, res)))); return; }
+  // clima e câmbio: rede primeiro, última resposta guardada se estiver sem internet
+  if (SWR.includes(u.hostname)) e.respondWith(fetch(req).then(res => put(req, res)).catch(() => caches.match(req)));
 });

@@ -1,4 +1,4 @@
-import type { Category, CheckGroup, DB, Day, Item, Leg, Stay } from '../types';
+import type { Category, CheckGroup, DB, Day, Item, Leg, Purchase, Stay } from '../types';
 import { uid } from '../lib/util';
 import { london2027Days } from './london2027';
 
@@ -33,19 +33,76 @@ const APRIL: { date: string; city: string; title?: string; note?: string; items:
     date: '2027-04-24', city: 'Amsterdã', title: 'Voo cedo e primeiro dia em Amsterdã',
     note: 'Prioridades em Amsterdã: Casa de Anne Frank, Museu Van Gogh, Heineken Experience, cervejas, Red Light District e passeio de barco pelos canais. Check-in no hotel às 15h.',
     items: [
-      ['Heathrow Terminal 4', 51.4594, -0.4467, 'transporte', { time: '04:30', note: 'KLM 06:30 → Amsterdã 08:50. Saída do hotel por volta das 04:00.', q: 'Heathrow Terminal 4' }],
+      ['Heathrow Terminal 4', 51.4594, -0.4467, 'transporte', { time: '04:30', note: 'KLM KL1000 06:30 → Amsterdã 08:50 (tarifa Light: conferir bagagem). Saída do hotel por volta das 04:00.', q: 'Heathrow Terminal 4' }],
       ['Aeroporto de Schiphol', 52.3105, 4.7683, 'transporte', { time: '08:50', note: 'Trem até Lelylaan e metrô 50 até Henk Sneevlietweg, cerca de 35 a 40 min.', q: 'Amsterdam Airport Schiphol' }],
       ['Best Western Amsterdam', 52.3489, 4.8424, 'transporte', { time: '10:15', note: 'Deixar as malas. Metrô 50 em Henk Sneevlietweg (9 min a pé) e bonde 2 em Westlandgracht (7 min).', q: 'Best Western Amsterdam, Voorburgstraat 250' }],
     ],
   },
   { date: '2027-04-25', city: 'Amsterdã', title: 'Keukenhof', note: 'Keukenhof logo na abertura (8h): metrô 50 até RAI e ônibus 852 da Europaplein. À tarde, Amsterdã.', items: [] },
-  { date: '2027-04-26', city: 'Bruxelas', title: 'Trem cedo para Bruxelas', note: 'Eurocity Direct sai de Amsterdam Zuid (metrô 50, 2 paradas do hotel). Eurostar sai da Centraal.', items: [] },
+  {
+    date: '2027-04-26', city: 'Bruxelas', title: 'Trem cedo para Bruxelas',
+    note: 'Trem comprado: nº 9516 às 07:04, saindo de Amsterdam ZUID (não é a Centraal). Metrô 50 do hotel até Zuid. Bilhete vale só nesse trem. Check-in no Bedford a partir das 15h.',
+    items: [
+      ['Amsterdam Zuid (estação)', 52.3389, 4.8730, 'transporte', { time: '07:04', note: 'Trem 9516 para Bruxelles-Midi. € 30 por pessoa (tarifa Saver: troca grátis e reembolso com taxa de € 5 até a véspera).', q: 'Amsterdam Zuid station' }],
+      ['Bruxelles-Midi / Brussel-Zuid', 50.8357, 4.3363, 'transporte', { note: 'Chegada. O Bedford fica a uma caminhada curta da estação.', q: 'Brussels-South railway station' }],
+      ['Bedford Hotel Brussels', 50.8440, 4.3470, 'transporte', { note: 'Deixar as malas. Check-in a partir das 15h.', q: 'Bedford Hotel Brussels, Rue du Midi 135' }],
+    ],
+  },
   { date: '2027-04-27', city: 'Bruges', title: 'Bruges', note: 'Gante ainda em avaliação.', items: [] },
-  { date: '2027-04-28', city: 'Milão', title: 'Voo para Milão', note: 'Saída do Bedford até 12h. Check-in no Ibis Milano Centro a partir das 14h.', items: [] },
-  { date: '2027-04-29', city: 'Milão', title: 'Bate-volta', note: 'Os três bate-voltas, em ordem a definir: Lago di Como com Lugano, Veneza, e Bernina (plano A) ou Cinque Terre (plano B). 01/05 é feriado na Itália.', items: [] },
-  { date: '2027-04-30', city: 'Milão', title: 'Bate-volta', items: [] },
-  { date: '2027-05-01', city: 'Milão', title: 'Bate-volta', note: 'Feriado na Itália (Dia do Trabalho).', items: [] },
-  { date: '2027-05-02', city: 'Milão', title: 'Último dia em Milão e voo para Londres', note: 'Voo para Londres por volta das 20h.', items: [] },
+  {
+    date: '2027-04-28', city: 'Milão', title: 'Voo para Milão',
+    note: 'Voo ITA AZ7645 às 10:50 do aeroporto de Bruxelas (Zaventem) para Milão Linate, chegada 12:20. Tarifa Economy Light: conferir o que inclui de bagagem. Trem de Bruxelles-Midi ao aeroporto. Hotel Bolzano a partir das 14h.',
+    items: [
+      ['Aeroporto de Bruxelas (Zaventem)', 50.9010, 4.4844, 'transporte', { time: '10:50', note: 'AZ7645 → Milão Linate 12:20. Chegar 2h antes.', q: 'Brussels Airport' }],
+      ['Aeroporto de Milão Linate', 45.4521, 9.2767, 'transporte', { time: '12:20', note: 'Metrô M4 (linha azul) sai do próprio aeroporto para o centro.', q: 'Milan Linate Airport' }],
+      ['Hotel Bolzano', 45.4797, 9.2072, 'transporte', { note: 'Via Boscovich 21, perto da Estação Central. Check-in a partir das 14h, saída até 11h.', q: 'Hotel Bolzano, Via Boscovich 21, Milano' }],
+    ],
+  },
+  {
+    date: '2027-04-29', city: 'Lago di Como', title: 'Bate-volta: Lago di Como (Varenna e Bellagio)',
+    note: 'Trem regional Trenord da Milano Centrale até Varenna-Esino (linha para Tirano, cerca de 1h). Entre Varenna e Bellagio, barco (cerca de 15 min). Volta pelo mesmo caminho, ou barco até Como e trem para Milão. Ordem dos bate-voltas pode ser trocada arrastando os itens entre os dias.',
+    items: [
+      ['Milano Centrale', 45.4861, 9.2046, 'transporte', { note: 'Trem para Varenna-Esino (Trenord). Bilhete regional: validar antes de embarcar.', q: 'Milano Centrale' }],
+      ['Varenna', 46.0106, 9.2840, 'passeio', { note: 'Vila colorida na margem leste. Passeggiata degli Innamorati, à beira do lago.', q: 'Varenna, Lake Como' }],
+      ['Villa Monastero', 46.0083, 9.2858, 'atracao', { note: 'Jardins à beira do lago, em Varenna.', q: 'Villa Monastero, Varenna' }],
+      ['Barco Varenna → Bellagio', 46.0098, 9.2850, 'transporte', { note: 'Ferry da Navigazione Laghi, cerca de 15 min.', q: 'Varenna ferry terminal' }],
+      ['Bellagio', 45.9855, 9.2610, 'passeio', { note: 'Ruelas em escada, lojinhas e a ponta da península (Punta Spartivento).', q: 'Bellagio, Lake Como' }],
+      ['Villa Melzi', 45.9774, 9.2606, 'atracao', { note: 'Jardins junto ao lago, a uma caminhada do centro de Bellagio.', q: 'Villa Melzi, Bellagio' }],
+    ],
+  },
+  {
+    date: '2027-04-30', city: 'Veneza', title: 'Bate-volta: Veneza',
+    note: 'Trem de alta velocidade (Frecciarossa ou Italo) da Milano Centrale até Venezia Santa Lucia, cerca de 2h30. Comprar com antecedência: o preço sobe perto da data.',
+    items: [
+      ['Milano Centrale', 45.4861, 9.2046, 'transporte', { note: 'Trem para Venezia Santa Lucia.', q: 'Milano Centrale' }],
+      ['Venezia Santa Lucia', 45.4410, 12.3208, 'transporte', { note: 'Saindo da estação, o Grande Canal já está na frente.', q: 'Venezia Santa Lucia' }],
+      ['Vaporetto linha 1 pelo Grande Canal', 45.4405, 12.3215, 'passeio', { note: 'O vaporetto mais lento, bom para ver o canal inteiro até San Marco.', q: 'Ferrovia vaporetto stop, Venice' }],
+      ['Ponte di Rialto', 45.4380, 12.3360, 'atracao', { q: 'Ponte di Rialto' }],
+      ['Piazza San Marco', 45.4340, 12.3388, 'atracao', { q: 'Piazza San Marco' }],
+      ['Basilica di San Marco', 45.4345, 12.3397, 'atracao', { note: 'Fila grande: reserva de horário pelo site oficial.', q: 'Basilica di San Marco' }],
+      ['Ponte dei Sospiri', 45.4341, 12.3409, 'foto', { q: 'Ponte dei Sospiri' }],
+    ],
+  },
+  {
+    date: '2027-05-01', city: 'St. Moritz', title: 'Bate-volta: Bernina e St. Moritz',
+    note: 'Feriado na Itália (Dia do Trabalho), por isso Veneza ficou fora deste dia. Dia longo: trem Trenord Milão → Tirano (cerca de 2h30), Bernina Express Tirano → St. Moritz (cerca de 2h20) e volta. O Bernina Express exige reserva de assento; o trem regional da RhB faz o mesmo trajeto sem reserva. Levar passaporte (Suíça).',
+    items: [
+      ['Milano Centrale', 45.4861, 9.2046, 'transporte', { note: 'Trem Trenord para Tirano. Conferir horário de feriado.', q: 'Milano Centrale' }],
+      ['Tirano', 46.2160, 10.1680, 'transporte', { note: 'Troca para o trem vermelho da RhB (Bernina Express).', q: 'Tirano station' }],
+      ['Viaduto helicoidal de Brusio', 46.2580, 10.1240, 'foto', { note: 'O trem faz um círculo completo sobre ele.', q: 'Brusio spiral viaduct' }],
+      ['Alp Grüm', 46.3740, 10.0310, 'foto', { note: 'Vista do glaciar Palü.', q: 'Alp Grüm' }],
+      ['Lago Bianco (Ospizio Bernina)', 46.4100, 10.0200, 'foto', { note: 'Ponto mais alto da linha, cerca de 2.250 m.', q: 'Ospizio Bernina' }],
+      ['St. Moritz', 46.4980, 9.8380, 'passeio', { note: 'Volta pelo lago e centro. Depois, trem de volta para Tirano e Milão.', q: 'St. Moritz' }],
+    ],
+  },
+  {
+    date: '2027-05-02', city: 'Milão', title: 'Último dia em Milão e voo para Londres',
+    note: 'Saída do Hotel Bolzano até 11h (deixar as malas). Voo ITA AZ224 às 20:10 de Linate para London City, chegada 21:05. Do London City, DLR e metrô até o Studios2Let (Camden).',
+    items: [
+      ['Aeroporto de Milão Linate', 45.4521, 9.2767, 'transporte', { time: '20:10', note: 'AZ224 → London City 21:05. Chegar 2h antes.', q: 'Milan Linate Airport' }],
+      ['London City Airport', 51.5048, 0.0495, 'transporte', { time: '21:05', note: 'Avisar o Studios2Let que a chegada será depois das 22h.', q: 'London City Airport' }],
+    ],
+  },
 ];
 
 export function april2027Days(): Day[] {
@@ -55,20 +112,15 @@ export function april2027Days(): Day[] {
 export function stays2027(): Stay[] {
   return [
     {
-      id: uid(), city: 'Londres', name: 'ibis London Heathrow Airport', checkin: '2027-04-22', checkout: '2027-04-23', booked: false,
+      id: uid(), city: 'Londres', name: 'ibis London Heathrow Airport', checkin: '2027-04-22', checkout: '2027-04-24', booked: true,
       q: 'ibis London Heathrow Airport, Bath Road',
-      info: [['Situação', 'Incluir a noite de 22/04 na reserva (mesmo hotel da noite de 23)'], ['Check-in / saída', 'A partir das 15h / até 12h']],
-    },
-    {
-      id: uid(), city: 'Londres', name: 'ibis London Heathrow Airport', checkin: '2027-04-23', checkout: '2027-04-24', booked: true,
-      q: 'ibis London Heathrow Airport, Bath Road',
-      info: [['Valor', '£ 69'], ['Cancelamento grátis', 'Até 21/04/2027, 23:59'], ['Check-in / saída', 'A partir das 15h / até 12h']],
+      info: [['Valor', '£ 135 pelas 2 noites, pago no hotel'], ['Check-in / saída', 'A partir das 15h / até 12h'], ['Endereço', '112 Bath Road, Hayes']],
     },
     {
       id: uid(), city: 'Amsterdã', name: 'Best Western Amsterdam', checkin: '2027-04-24', checkout: '2027-04-26', booked: true,
       q: 'Best Western Amsterdam, Voorburgstraat 250',
       info: [
-        ['Valor', '€ 431,39 (quarto Comfort, casal)'], ['Cancelamento grátis', 'Até 23/04/2027, 18h'],
+        ['Valor', '€ 390,79 (quarto Duplo Comfort), pago no hotel'], ['Cancelamento grátis', 'Até 23/04/2027, 18h'],
         ['Endereço', 'Voorburgstraat 250, Slotervaart'], ['Check-in / saída', 'A partir das 15h / até 11h'],
       ],
     },
@@ -81,11 +133,11 @@ export function stays2027(): Stay[] {
       ],
     },
     {
-      id: uid(), city: 'Milão', name: 'Ibis Milano Centro', checkin: '2027-04-28', checkout: '2027-05-02', booked: true,
-      q: 'Ibis Milano Centro, Via Finocchiaro Aprile 2',
+      id: uid(), city: 'Milão', name: 'Hotel Bolzano', checkin: '2027-04-28', checkout: '2027-05-02', booked: true,
+      q: 'Hotel Bolzano, Via Boscovich 21, Milano',
       info: [
-        ['Valor', '€ 596 com taxa de turismo, pago no hotel'], ['Cancelamento grátis', 'Até 27/04/2027, 23:59'],
-        ['Check-in / saída', 'A partir das 14h / até 12h'], ['Endereço', 'Via Finocchiaro Aprile 2, ao lado da Milano Centrale'],
+        ['Valor', '€ 541,68 (quarto Duplo Pequeno, cama de casal), pago no hotel'], ['Cancelamento grátis', 'Até 25/04/2027, 23:59'],
+        ['Check-in / saída', 'A partir das 14h / até 11h'], ['Endereço', 'Via Boscovich 21, perto da Estação Central'],
       ],
     },
     {
@@ -93,7 +145,7 @@ export function stays2027(): Stay[] {
       q: 'Studios2Let North Gower, 192 North Gower Street',
       info: [
         ['Valor', '£ 672,30, pago no hotel'], ['Cancelamento grátis', 'Até 30/04/2027, 23:59'],
-        ['Check-in', 'Das 14h às 18h30. Depois disso, combinar a entrega da chave antes'], ['Saída', 'Das 07:30 às 11h'],
+        ['Check-in', 'Das 14h às 18h30. Chegada de 02/05 será depois das 22h: combinar a entrega da chave antes'], ['Saída', 'Das 07:30 às 11h'],
         ['Atenção', 'Prédio sem elevador'], ['Endereço', '192 North Gower St, Camden'],
       ],
     },
@@ -109,9 +161,9 @@ export function legs2027(milanToLondon: Leg[]): Leg[] {
   return [
     { id: uid(), date: '2027-04-21', from: 'Rio (GIG)', to: 'Madri', mode: 'Avião', dep: '19:15', arr: '09:55', arrDate: '2027-04-22', booked: true, note: 'Iberia IB0270. Sem mala despachada na ida.' },
     { id: uid(), date: '2027-04-22', from: 'Madri', to: 'Londres Heathrow (T5)', mode: 'Avião', dep: '13:25', arr: '14:55', booked: true, note: 'Iberia IB0717.' },
-    { id: uid(), date: '2027-04-24', from: 'Londres Heathrow (T4)', to: 'Amsterdã Schiphol', mode: 'Avião', dep: '06:30', arr: '08:50', booked: true, note: 'KLM.' },
-    { id: uid(), date: '2027-04-26', from: 'Amsterdã', to: 'Bruxelas', mode: 'Trem', booked: false, note: 'A comprar. Cedo. Eurocity Direct (de Amsterdam Zuid, a partir de € 25) ou Eurostar (da Centraal).' },
-    { id: uid(), date: '2027-04-28', from: 'Bruxelas', to: 'Milão', mode: 'Avião', booked: false, note: 'A comprar, com mala de mão.' },
+    { id: uid(), date: '2027-04-24', from: 'Londres Heathrow (T4)', to: 'Amsterdã Schiphol', mode: 'Avião', dep: '06:30', arr: '08:50', booked: true, note: 'KLM KL1000. Tarifa Light: conferir bagagem.' },
+    { id: uid(), date: '2027-04-26', from: 'Amsterdam Zuid', to: 'Bruxelles-Midi', mode: 'Trem', dep: '07:04', booked: true, note: 'Trem 9516 (NS International). € 30 por pessoa. Vale só nesse trem.' },
+    { id: uid(), date: '2027-04-28', from: 'Bruxelas (Zaventem)', to: 'Milão Linate', mode: 'Avião', dep: '10:50', arr: '12:20', booked: true, note: 'ITA AZ7645. Tarifa Economy Light: conferir bagagem.' },
     ...milanToLondon,
     { id: uid(), date: '2027-05-09', from: 'Londres Heathrow (T5)', to: 'Madri', mode: 'Avião', dep: '07:55', arr: '11:20', booked: true, note: 'Iberia IB3643. Uma mala despachada por pessoa na volta.' },
     { id: uid(), date: '2027-05-09', from: 'Madri', to: 'Rio (GIG)', mode: 'Avião', dep: '12:15', arr: '17:35', booked: true, note: 'Iberia IB0269.' },
@@ -122,10 +174,8 @@ const CHECK_TITLE = 'Hospedagem de 23 e 24/04 (até 22/04)';
 const CHECK_V3 = 'Falta resolver (dez/2026)';
 export function checklist2027(): CheckGroup {
   const items: string[] = [
-    'ibis Heathrow: incluir a noite de 22/04',
-    'Comprar o trem Amsterdã → Bruxelas de 26/04 (cedo)',
-    'Comprar o voo Bruxelas → Milão de 28/04, com mala de mão',
-    'Comprar o voo Milão → Londres de 02/05, por volta das 20h',
+    'Conferir a bagagem incluída nas tarifas Light (KLM e ITA)',
+    'Trens dos bate-voltas na Itália: Varenna, Veneza, Tirano e reserva do Bernina Express',
     'Decidir: Edimburgo 2 noites, ou Oxford + Edimburgo 1 noite',
     'Trens para Edimburgo (King\'s Cross) e hotel lá',
     'Trem para Manchester (Euston)',
@@ -137,10 +187,10 @@ export function checklist2027(): CheckGroup {
   return { id: uid(), title: CHECK_V3, items: items.map(text => ({ id: uid(), text, done: false })) };
 }
 
-export const PLAN_NOTE = 'Chegada a Londres em 22/04 (ibis Heathrow nas noites de 22 e 23). Amsterdã 24 a 26/04, Bélgica 26 a 28/04, Milão 28/04 a 02/05, Londres 02 a 09/05 com Manchester e Edimburgo de trem (Oxford a decidir).';
+export const PLAN_NOTE = 'Chegada a Londres em 22/04 (ibis Heathrow nas noites de 22 e 23). Amsterdã 24 a 26/04, Bélgica 26 a 28/04, Milão 28/04 a 02/05 (Hotel Bolzano) com bate-voltas ao Lago di Como, Veneza e Bernina, Londres 02 a 09/05 com Manchester e Edimburgo de trem (Oxford a decidir).';
 
 export const MILAN_LONDON: () => Leg[] = () => [
-  { id: uid(), date: '2027-05-02', from: 'Milão', to: 'Londres', mode: 'Avião', dep: '20:00', note: 'A comprar. Por volta das 20h.', booked: false },
+  { id: uid(), date: '2027-05-02', from: 'Milão Linate', to: 'London City', mode: 'Avião', dep: '20:10', arr: '21:05', note: 'ITA AZ224. Tarifa Economy Light: conferir bagagem.', booked: true },
 ];
 
 /** Versão 3 (dez/2026): ida em 21/04, chegada em 22/04, Amsterdã em 2 dias, Itália definida. */
@@ -159,7 +209,7 @@ function patchV3(db: DB): DB {
     return {
       ...t,
       start: '2027-04-21',
-      cities: ['Londres', 'Amsterdã', 'Bruxelas', 'Bruges', 'Milão', 'Lago di Como', 'Lugano', 'Veneza', 'St. Moritz', 'Manchester', 'Edimburgo'],
+      cities: ['Londres', 'Amsterdã', 'Bruxelas', 'Bruges', 'Milão', 'Lago di Como', 'Veneza', 'St. Moritz', 'Manchester', 'Edimburgo'],
       days,
       legs: legs2027([...MILAN_LONDON(), ...otherLegs]),
       stays: [...stays2027().filter(s => s.checkin < '2027-04-26'), ...userStays],
@@ -224,4 +274,63 @@ function patchV4(db: DB): DB {
   return { ...db, trips, patches: [...done, '2027-v4-stays'] };
 }
 
-export function patchAll(db: DB): DB { return patchV4(patchV3(patch2027(db))); }
+/** v5 (02/12/2026): pasta nova de reservas (Hotel Bolzano, trem e voos comprados) e bate-voltas na Itália. */
+const BOUGHT_V5 = ['ibis Heathrow: incluir a noite de 22/04', 'Comprar o trem Amsterdã → Bruxelas de 26/04 (cedo)', 'Comprar o voo Bruxelas → Milão de 28/04, com mala de mão', 'Comprar o voo Milão → Londres de 02/05, por volta das 20h'];
+function patchV5(db: DB): DB {
+  const done = db.patches || [];
+  if (done.includes('2027-v5')) return db;
+  const fresh = april2027Days();
+  const freshStays = stays2027();
+  const freshLegs = legs2027(MILAN_LONDON());
+  const trips = db.trips.map(t => {
+    if (t.id !== 'eurotrip-2027') return t;
+    const days = t.days.map(d => {
+      const f = fresh.find(x => x.date === d.date);
+      if (!f) return d;
+      if (d.date === '2027-04-24') return { ...d, items: d.items.map(i => i.name === 'Heathrow Terminal 4' ? { ...i, note: f.items[0].note } : i) };
+      if (d.date >= '2027-04-26' && d.date <= '2027-05-02' && d.date !== '2027-04-27') {
+        return d.items.length ? { ...d, city: f.city, title: f.title, note: f.note } : f;
+      }
+      return d;
+    });
+    const oldStay = (s: { name: string; checkin: string }) => (s.name === 'ibis London Heathrow Airport' && s.checkin < '2027-04-24') || ['Best Western Amsterdam', 'Ibis Milano Centro', 'Hotel Bolzano'].includes(s.name);
+    const stays = [...t.stays.filter(s => !oldStay(s)), ...freshStays.filter(oldStay)].sort((a, b) => a.checkin.localeCompare(b.checkin));
+    const swap = (l: Leg) => ['2027-04-24', '2027-04-26', '2027-04-28'].includes(l.date) || (l.date === '2027-05-02' && l.from.startsWith('Milão'));
+    const legs = [...t.legs.filter(l => !swap(l)), ...freshLegs.filter(swap)].sort((a, b) => (a.date + (a.dep || '')).localeCompare(b.date + (b.dep || '')));
+    const checklist = t.checklist.map(g => g.title !== CHECK_V3 ? g : {
+      ...g,
+      items: [
+        ...g.items.filter(i => !BOUGHT_V5.includes(i.text)),
+        ...['Conferir a bagagem incluída nas tarifas Light (KLM e ITA)', 'Trens dos bate-voltas na Itália: Varenna, Veneza, Tirano e reserva do Bernina Express']
+          .filter(x => !g.items.some(i => i.text === x)).map(text => ({ id: uid(), text, done: false })),
+      ],
+    });
+    return { ...t, days, stays, legs, checklist, planNote: PLAN_NOTE, cities: t.cities.filter(c => c !== 'Lugano'), purchases: t.purchases || purchases2027() };
+  });
+  return { ...db, trips, patches: [...done, '2027-v5'] };
+}
+
+export function patchAll(db: DB): DB { return patchV5(patchV4(patchV3(patch2027(db)))); }
+
+/** Lista inicial da Eurotrip 2027: o que já foi comprado e o que falta. Sem preços inventados. */
+export function purchases2027(): Purchase[] {
+  const P = (kind: Purchase['kind'], name: string, city: string, date: string | undefined, site: string, extra: Partial<Purchase> = {}): Purchase =>
+    ({ id: uid(), kind, name, city, date, site, people: 2, status: 'pesquisando', prices: [], ...extra });
+  return [
+    P('passeio', 'Casa de Anne Frank', 'Amsterdã', '2027-04-24', 'Site oficial', { url: 'https://www.annefrank.org/', note: 'Só vende pelo site oficial, com horário marcado.' }),
+    P('passeio', 'Museu Van Gogh', 'Amsterdã', undefined, 'Site oficial', { url: 'https://www.vangoghmuseum.nl/' }),
+    P('passeio', 'Heineken Experience', 'Amsterdã', undefined, 'Site oficial', { url: 'https://www.heinekenexperience.com/' }),
+    P('passeio', 'Keukenhof (ingresso + ônibus)', 'Amsterdã', '2027-04-25', 'Site oficial', { url: 'https://keukenhof.nl/' }),
+    P('passeio', 'Passeio de barco pelos canais', 'Amsterdã', undefined, 'GetYourGuide'),
+    P('passeio', 'Basilica di San Marco (horário marcado)', 'Veneza', '2027-04-30', 'Site oficial'),
+    P('passeio', 'Peça no West End', 'Londres', undefined, 'Site oficial'),
+    P('transporte', 'Trem Amsterdam Zuid → Bruxelles-Midi (9516, 07:04)', 'Amsterdã', '2027-04-26', 'Site da empresa', { status: 'comprado', paid: { value: 60, currency: 'EUR' }, note: '€ 30 por pessoa, NS International.' }),
+    P('transporte', 'Trem Milão → Varenna-Esino (ida e volta)', 'Lago di Como', '2027-04-29', 'Site da empresa', { note: 'Trenord, trem regional. Também vende na estação.' }),
+    P('transporte', 'Barco Varenna ↔ Bellagio', 'Lago di Como', '2027-04-29', 'Site da empresa', { note: 'Navigazione Laghi. Costuma ser comprado no próprio píer.' }),
+    P('transporte', 'Trem Milão ↔ Veneza (Frecciarossa ou Italo)', 'Veneza', '2027-04-30', 'Omio'),
+    P('transporte', 'Trem Milão ↔ Tirano', 'St. Moritz', '2027-05-01', 'Site da empresa', { note: 'Trenord, trem regional.' }),
+    P('transporte', 'Bernina Express Tirano → St. Moritz (reserva de assento)', 'St. Moritz', '2027-05-01', 'Site da empresa', { url: 'https://www.rhb.ch/', note: 'Bilhete + reserva obrigatória no Bernina Express.' }),
+    P('transporte', 'Trem Londres ↔ Manchester', 'Manchester', undefined, 'Omio'),
+    P('transporte', 'Trem Londres ↔ Edimburgo (King\'s Cross)', 'Edimburgo', undefined, 'Omio'),
+  ];
+}

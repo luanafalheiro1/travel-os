@@ -12,6 +12,8 @@ import { SuggestionRow } from '../components/places';
 import { useToast } from '../App';
 import { addDays, diffDays, distKm, fmtDM, fmtKm, fmtRange, norm, toMin, today } from '../lib/util';
 import type { Trip } from '../types';
+import { CURS, SYM, brl, useFx, type Cur } from '../lib/fx';
+import { useWeather, wxLabel } from '../lib/weather';
 
 export const TRIP_COLORS = ['#4F46E5', '#0EA5E9', '#16A34A', '#F59E0B', '#EC4899', '#7C3AED', '#0F766E'];
 export const STATUS_COLOR: Record<string, string> = { 'Concluída': '#16A34A', 'Planejamento': '#4F46E5', 'Reservada': '#0EA5E9', 'Em andamento': '#F59E0B', 'Wishlist': '#EC4899', 'Arquivada': '#94A3B8' };
@@ -19,7 +21,7 @@ export const STATUS_COLOR: Record<string, string> = { 'Concluída': '#16A34A', '
 export function nightsCovered(t: Trip) {
   const total = Math.max(0, diffDays(t.start, t.end));
   let covered = 0;
-  for (let i = 0; i < total; i++) { const n = addDays(t.start, i); if (t.stays.some(s => s.checkin <= n && n < s.checkout)) covered++; }
+  for (let i = 0; i < total; i++) { const n = addDays(t.start, i); if (t.stays.some(s => s.checkin <= n && n < s.checkout) || t.legs.some(l => l.date === n && l.arrDate && l.arrDate > n)) covered++; }
   return { total, covered };
 }
 export function tripCountries(t: Trip) { return [...new Set(t.cities.map(c => cityInfo(c)?.country).filter(Boolean) as string[])]; }
@@ -27,7 +29,6 @@ export const isDone = (t: Trip) => t.status === 'Concluída' || t.status === 'Ar
 
 export const CITY_CODE: Record<string, string> = { 'Rio': 'RIO', 'Londres': 'LON', 'Amsterdã': 'AMS', 'Bruxelas': 'BRU', 'Bruges': 'BRG', 'Milão': 'MIL', 'Lago di Como': 'COM', 'Lugano': 'LUG', 'Veneza': 'VCE', 'St. Moritz': 'SMV', 'Manchester': 'MAN', 'Edimburgo': 'EDI', 'Oxford': 'OXF', 'Madri': 'MAD', 'Paris': 'PAR', 'Roma': 'ROM', 'Costa Amalfitana': 'AMA' };
 export const code = (c: string) => CITY_CODE[c] || norm(c).replace(/ /g, '').slice(0, 3).toUpperCase();
-export const BEAD = ['#c2577a', '#4f8a6b', '#d9a441', '#5b7fc4', '#9a6fb0', '#e07a5f', '#3d8f8a'];
 
 /** Cidades na ordem da viagem, com as datas em que aparecem no roteiro. */
 export function cityRuns(t: Trip) {
@@ -70,9 +71,6 @@ function Hero({ t }: { t: Trip }) {
             {nextItem ? <span>Próxima: <b>{nextItem.time} {nextItem.name}</b></span> : <span>{todayDay.items.length} lugares no roteiro de hoje</span>}
           </div>
         )}
-        <div className="beads" aria-label={'Cidades: ' + runs.map(r => r.city).join(', ')}>
-          {runs.map((r, i) => <span key={r.city + r.from} className="bead" style={{ background: BEAD[i % BEAD.length] }} title={r.city}>{code(r.city)[0]}</span>)}
-        </div>
         <div className="kv-status">
           <span className="row"><Plane size={16} />Passagens</span>{legsBooked ? <span className="tag ok"><CheckCircle2 size={14} />{legsBooked} {legsBooked === 1 ? 'comprada' : 'compradas'}</span> : <span className="tag warn"><CircleDashed size={14} />Pendente</span>}
           <span className="row"><BedDouble size={16} />Hospedagem</span>{nights.covered >= nights.total && nights.total ? <span className="tag ok"><CheckCircle2 size={14} />Todas as noites</span> : <span className="tag warn"><CircleDashed size={14} />{nights.total - nights.covered} de {nights.total} noites sem reserva</span>}
@@ -194,6 +192,7 @@ export default function Home() {
             <div className="card stat"><span>Cidades visitadas</span><b>{visitedCities.size}</b><small>em {done.length} {done.length === 1 ? 'viagem' : 'viagens'}</small></div>
             <Link to="/lugares" className="card stat"><span>Lugares salvos</span><b>{db.places.length}</b><small>{db.places.length ? 'ver no mapa' : 'importar do Google'}</small></Link>
           </div>
+          {focus && <NowCard t={focus} />}
           <div className="card pad"><MonthCalendar month={month} onMonth={setMonth} marks={marks} compact /></div>
         </div>
       </div>
@@ -242,5 +241,37 @@ export function TripCard({ t }: { t: Trip }) {
         <small className="muted">{fmtRange(t.start, t.end)}</small>
       </div>
     </Link>
+  );
+}
+
+/** Câmbio do dia e tempo agora nas cidades da próxima viagem. */
+function WxLine({ city }: { city: string }) {
+  const ci = cityInfo(city);
+  const wx = useWeather(ci?.lat, ci?.lng);
+  if (!ci) return null;
+  const [ico, lbl] = wx ? wxLabel(wx.code, wx.day) : ['', ''];
+  return <li><span>{city}</span><span title={lbl}>{wx ? `${ico} ${wx.temp}°C` : '…'}</span></li>;
+}
+
+function NowCard({ t }: { t: Trip }) {
+  const fx = useFx();
+  const [v, setV] = useState('10');
+  const [c, setC] = useState<Cur>('EUR');
+  const n = parseFloat(v.replace(',', '.')) || 0;
+  const cities = [...new Set(cityRuns(t).map(r => r.city))];
+  return (
+    <div className="card pad now-card">
+      <div className="row"><h3>Câmbio hoje</h3><span className="sp" />{fx && <small className="muted mono">{fmtDM(fx.date)}</small>}</div>
+      {fx ? <div className="fx-row">{(['EUR', 'GBP', 'CHF'] as Cur[]).map(k => <div key={k}><small>{SYM[k]} 1</small><b>R$ {fx.brl[k].toFixed(2).replace('.', ',')}</b></div>)}</div>
+        : <p className="muted small">Buscando a cotação…</p>}
+      {fx && <div className="fx-conv">
+        <input inputMode="decimal" value={v} onChange={e => setV(e.target.value)} aria-label="Valor para converter" />
+        <select value={c} onChange={e => setC(e.target.value as Cur)} aria-label="Moeda">{CURS.filter(x => x !== 'BRL').map(x => <option key={x} value={x}>{x}</option>)}</select>
+        <span>= <b>{brl(n * fx.brl[c])}</b></span>
+      </div>}
+      <small className="muted">Taxa de referência do Banco Central Europeu. No cartão e nas casas de câmbio o valor é mais alto.</small>
+      <h3 style={{ marginTop: 10 }}>Tempo agora</h3>
+      <ul className="wx-list">{cities.map(ci => <WxLine key={ci} city={ci} />)}</ul>
+    </div>
   );
 }
