@@ -52,6 +52,7 @@ const HKEY = 'travelos:fxh:v1';
 let hist: Record<string, number> = (() => { try { return JSON.parse(localStorage.getItem(HKEY) || '{}'); } catch { return {}; } })();
 export async function rateOn(date: string, c: Cur): Promise<number | null> {
   if (c === 'BRL') return 1;
+  if (!date) return null;
   const k = date + c; if (hist[k]) return hist[k];
   try {
     const r = await fetch(`https://api.frankfurter.dev/v1/${date}?base=${c}&symbols=BRL`);

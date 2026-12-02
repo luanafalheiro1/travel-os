@@ -212,6 +212,12 @@ b.warn, small.warn { color: var(--warn); } b.ok { color: var(--accent2); } .bad 
 .fin-form-info { grid-column: 1 / -2; font-size: 13.5px; align-self: center; }
 .cat-pick { display: flex; flex-wrap: wrap; gap: 6px; }
 
+.fx-sum-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.fx-sum-row > div { background: var(--surface-2); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; }
+.fx-sum-row small { font-size: 12px; color: var(--muted); font-weight: 600; }
+.fx-sum-row b { font-size: 16px; }
+@media (max-width: 640px) { .fx-sum-row { grid-template-columns: 1fr 1fr; } }
+
 /* ---------- passagens ---------- */
 .fl-route { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
 .fl-route input { font-family: 'Bricolage Grotesque', sans-serif; font-size: 26px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }

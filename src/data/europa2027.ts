@@ -318,7 +318,33 @@ function patchV6(db: DB): DB {
   return { ...db, trips, patches: [...done, 'fin-v1'] };
 }
 
-export function patchAll(db: DB): DB { return patchV6(patchV5(patchV4(patchV3(patch2027(db))))); }
+/** v7: todas as compras de euro da Eurotrip 2026 (planilha, linhas 23 a 37) e o gasto do dia a dia que fecha com o total da planilha. */
+const FX2026: [string, number, number][] = [
+  ['2025-11-09', 1500, 232.70], ['2026-01-27', 10000, 1533.98], ['2026-02-03', 2000, 310.37], ['2026-02-11', 1500, 233.57],
+  ['2026-02-19', 1650, 257.41], ['2026-02-20', 1591.86, 250], ['2026-02-20', 1587.64, 250], ['2026-02-23', 948.45, 150],
+  ['2026-03-06', 1876.40, 298.15], ['2026-03-11', 730.17, 117.05], ['2026-03-11', 197.87, 31.79], ['2026-04-07', 700, 112.85],
+  ['2026-04-07', 703.25, 113.51], ['', 2000, 330.15], ['', 1000, 163.37],
+];
+export const DAILY_2026 = 'Dia a dia na viagem (comida, compras, transporte local)';
+function patchV7(db: DB): DB {
+  const done = db.patches || [];
+  if (done.includes('fin-v2-2026')) return db;
+  const trips = db.trips.map(t => {
+    if (t.id !== 'eurotrip-2026' || !t.finance) return t;
+    const fin = t.finance;
+    const onlySeed = fin.fx.length <= 1 && (!fin.fx[0] || fin.fx[0].date === '2025-11-09');
+    const fx = onlySeed ? FX2026.map(([date, brl, amount]) => ({ id: uid(), date, brl, amount, currency: 'EUR' as const })) : fin.fx;
+    const bought = fx.filter(x => x.currency === 'EUR').reduce((s, x) => s + x.amount, 0);
+    const used = fin.expenses.filter(x => x.currency === 'EUR' && !x.brl && x.name !== DAILY_2026).reduce((s, x) => s + x.value, 0);
+    const rest = Math.round((bought - used) * 100) / 100;
+    const expenses = fin.expenses.some(x => x.name === DAILY_2026) || rest <= 0 ? fin.expenses
+      : [...fin.expenses, { id: uid(), cat: 'outros' as const, name: DAILY_2026, value: rest, currency: 'EUR' as const, status: 'pago' as const, note: 'Euros comprados que não estão em outro gasto. Dá para dividir em comida, compras etc.' }];
+    return { ...t, finance: { ...fin, fx, expenses } };
+  });
+  return { ...db, trips, patches: [...done, 'fin-v2-2026'] };
+}
+
+export function patchAll(db: DB): DB { return patchV7(patchV6(patchV5(patchV4(patchV3(patch2027(db)))))); }
 
 type X = [cat: Expense['cat'], name: string, value: number, currency: Expense['currency'], date?: string, note?: string];
 const ex = (status: Expense['status']) => ([cat, name, value, currency, date, note]: X): Expense => ({ id: uid(), cat, name, value, currency, date, note, status });

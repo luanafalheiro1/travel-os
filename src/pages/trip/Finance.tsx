@@ -163,10 +163,11 @@ export default function Finance({ t }: { t: Trip }) {
         <div className="row wrap"><h2 className="row"><Coins size={20} />Compras de moeda</h2><span className="sp" /><button className="btn btn-sm" onClick={() => setBuy(!buy)}><Plus size={14} />Comprei moeda</button></div>
         <p className="muted small">Registre cada compra (casa de câmbio, Wise, cartão). O app calcula o CET que vocês pagaram e compara com a cotação oficial do Banco Central Europeu naquele dia.</p>
         {buy && <BuyForm onSave={b => { save(f => { f.fx.push(b); }); setBuy(false); }} />}
+        {fin.fx.length > 1 && <FxSummary fin={fin} />}
         {fin.fx.length > 0 && (
           <div className="fx-table">
             <div className="fx-h"><span>Data</span><span>Pagaram</span><span>Receberam</span><span>CET</span><span>Oficial no dia</span><span /></div>
-            {[...fin.fx].sort((a, b) => a.date.localeCompare(b.date)).map(b => <FxRow key={b.id} b={b} fx={fx} onDel={() => save(f => { f.fx = f.fx.filter(x => x.id !== b.id); })} />)}
+            {[...fin.fx].sort((a, b) => (a.date || '9').localeCompare(b.date || '9')).map(b => <FxRow key={b.id} b={b} fx={fx} onDel={() => save(f => { f.fx = f.fx.filter(x => x.id !== b.id); })} />)}
           </div>
         )}
         {!fin.fx.length && <p className="muted small">Nenhuma compra de moeda registrada.</p>}
@@ -198,12 +199,12 @@ function Budget({ fin, total, pct, save }: { fin: Fin; total: number; pct: numbe
 
 function FxRow({ b, fx, onDel }: { b: FxBuy; fx: Fx | null; onDel: () => void }) {
   const cet = b.brl / b.amount;
-  const off = useRateOn(b.date, b.currency);
+  const off = useRateOn(b.date, b.currency); // sem data: não busca
   const diff = off ? (cet / off - 1) * 100 : null;
   const now = fx?.brl[b.currency];
   return (
     <div className="fx-r">
-      <span className="mono">{fmtDM(b.date)}/{b.date.slice(2, 4)}</span>
+      <span className="mono">{b.date ? `${fmtDM(b.date)}/${b.date.slice(2, 4)}` : 'sem data'}</span>
       <span>{reais(b.brl)}</span>
       <span><b>{money(b.amount, b.currency)}</b></span>
       <span className="mono">{rate(cet)}</span>
@@ -264,6 +265,30 @@ function ExpenseForm({ e, t, onClose, save }: { e: Expense | null; t: Trip; onCl
           <button className="btn btn-primary" disabled={!f.name.trim() || !(v > 0)}>Salvar</button>
         </div>
       </form>
+    </div>
+  );
+}
+
+/** Resumo das compras de moeda: total comprado, CET médio e a melhor e a pior compra. */
+function FxSummary({ fin }: { fin: Fin }) {
+  const cs = [...new Set(fin.fx.map(x => x.currency))];
+  return (
+    <div className="fx-sum">
+      {cs.map(c => {
+        const b = fin.fx.filter(x => x.currency === c);
+        const brlT = b.reduce((s, x) => s + x.brl, 0), amt = b.reduce((s, x) => s + x.amount, 0);
+        const sorted = [...b].sort((x, y) => x.brl / x.amount - y.brl / y.amount);
+        const best = sorted[0], worst = sorted[sorted.length - 1];
+        return (
+          <div key={c} className="fx-sum-row">
+            <div><small>Comprados</small><b>{money(amt, c)}</b></div>
+            <div><small>Pagaram</small><b>{reais(brlT)}</b></div>
+            <div><small>CET médio</small><b className="mono">{rate(brlT / amt)}</b></div>
+            <div><small>Melhor compra</small><b className="mono ok">{rate(best.brl / best.amount)}</b><small className="muted">{best.date ? fmtDM(best.date) + '/' + best.date.slice(2, 4) : 'sem data'}</small></div>
+            <div><small>Pior compra</small><b className="mono warn">{rate(worst.brl / worst.amount)}</b><small className="muted">{worst.date ? fmtDM(worst.date) + '/' + worst.date.slice(2, 4) : 'sem data'}</small></div>
+          </div>
+        );
+      })}
     </div>
   );
 }
