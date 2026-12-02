@@ -100,7 +100,7 @@ export function Bookings({ t }: { t: Trip }) {
   const [editLeg, setEditLeg] = useState<Leg | null>(null);
   const nights = Math.max(0, diffDays(t.start, t.end));
   const gaps: string[] = [];
-  for (let i = 0; i < nights; i++) { const n = addDays(t.start, i); if (!t.stays.some(s => s.checkin <= n && n < s.checkout)) gaps.push(n); }
+  for (let i = 0; i < nights; i++) { const n = addDays(t.start, i); if (!t.stays.some(s => s.checkin <= n && n < s.checkout) && !t.legs.some(l => l.date === n && l.arrDate && l.arrDate > n)) gaps.push(n); }
   return (
     <div className="stack-lg">
       <section className="stack">

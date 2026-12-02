@@ -153,6 +153,10 @@ export interface Expense {
   city?: string;
   /** de onde saiu o dinheiro: Wise, Revolut, dinheiro... */
   via?: string;
+  /** gasto feito durante a viagem (Gastei, Atalho do iPhone ou extrato) */
+  onTrip?: boolean;
+  /** identificador da linha do extrato, para não importar duas vezes */
+  ref?: string;
 }
 export interface FxBuy { id: string; date: string; brl: number; amount: number; currency: Currency; where?: string }
 export interface Finance { expenses: Expense[]; fx: FxBuy[]; budget?: number }

@@ -25,7 +25,7 @@ export default function Mural() {
   return (
     <div className="stack-lg">
       <div className="row wrap">
-        <div><span className="eyebrow">{db.settings.spaceName || 'PeLu pelo Mundo'}</span><h1>Nós dois</h1><p className="muted">Recados, anotações e a lista de desejos de vocês.</p></div>
+        <div><span className="eyebrow">{db.settings.spaceName || 'Pelu Mundo'}</span><h1>Nós dois</h1><p className="muted">Recados, anotações e a lista de desejos de vocês.</p></div>
         <span className="sp" />
         <div className="seg" role="group" aria-label="Quem está escrevendo">
           {people.map(p => <button key={p} className={me === p ? 'on' : ''} aria-pressed={me === p} onClick={() => setWho(p)}>Sou {p}</button>)}

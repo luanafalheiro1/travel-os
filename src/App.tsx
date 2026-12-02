@@ -64,7 +64,7 @@ function Shell() {
     <>
       <header className="topbar">
         <div className="topbar-in">
-          <NavLink to="/" className="brand"><span className="brand-mark">✈</span><span className="brand-t">Travel OS<small>{db.settings.spaceName || 'PeLu pelo Mundo'}</small></span></NavLink>
+          <NavLink to="/" className="brand"><span className="brand-mark">✈</span><span className="brand-t">Travel OS<small>{db.settings.spaceName || 'Pelu Mundo'}</small></span></NavLink>
           <nav className="topnav">
             {NAV.map(n => <NavLink key={n.to} to={n.to} end={n.end} className={n.to === '/lugares' ? 'nav-x' : undefined}>{n.label}</NavLink>)}
           </nav>

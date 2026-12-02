@@ -17,7 +17,7 @@ const GROUPS = [
 function searchLink(p: Purchase, site?: string) {
   const q = encodeURIComponent(p.name + (p.city ? ' ' + p.city : ''));
   if (site === 'GetYourGuide') return `https://www.getyourguide.com/s/?q=${q}`;
-  if (site === 'Omio') return 'https://www.omio.com/';
+  if (site === 'Omio') return 'https://www.omio.com.br/';
   if (site === 'Trainline') return 'https://www.thetrainline.com/';
   if (site === 'Civitatis') return `https://www.civitatis.com/pt/busca/?q=${q}`;
   if (site === 'Tiqets') return `https://www.tiqets.com/pt/search?q=${q}`;
@@ -111,6 +111,7 @@ function BuyCard({ p, t, set, fx, toast }: { p: Purchase; t: Trip; set: (fn: (p:
       {!done && low && p.prices.length > 1 && <p className="small">Menor preço: <b>{money(low.value, low.currency)}</b>{low.site ? ` no ${low.site}` : ''} em {fmtDM(low.date)}{low.currency !== 'BRL' && <span className="muted"> (≈ {brl(toBRL(fx, low.value, low.currency))})</span>}</p>}
       {!done && last && p.prices.length === 1 && last.currency !== 'BRL' && <p className="muted small">≈ {brl(toBRL(fx, last.value, last.currency))} pelo câmbio de hoje</p>}
       {!done && !last && <p className="muted small">Nenhum preço registrado ainda.</p>}
+      {!done && <SiteCompare p={p} fx={fx} />}
       {p.note && <p className="muted small">{p.note}</p>}
       {p.prices.length > 0 && <details className="small"><summary className="muted">Histórico ({p.prices.length})</summary>
         <ul className="price-log">{[...p.prices].reverse().map(x => <li key={x.id}><span className="mono">{fmtDM(x.date)}</span><b>{money(x.value, x.currency)}</b><span className="muted">{x.site}</span>
@@ -182,4 +183,22 @@ function toFinance(t: Trip, p: Purchase, x: PricePoint) {
     if (ex) Object.assign(ex, data, { brl: undefined, note: x.site ? 'Comprado no ' + x.site : ex.note });
     else tr.finance.expenses.push({ id: uid(), ...data, note: x.site ? 'Comprado no ' + x.site : undefined });
   });
+}
+
+/** Último preço visto em cada site, lado a lado, e atalhos para pesquisar nos outros. */
+function SiteCompare({ p, fx }: { p: Purchase; fx: ReturnType<typeof useFx> }) {
+  const bySite = new Map<string, PricePoint>();
+  p.prices.forEach(x => bySite.set(x.site || 'Outro', x));
+  const sites = [...bySite.entries()];
+  const val = (x: PricePoint) => toBRL(fx, x.value, x.currency) ?? x.value;
+  const best = sites.length > 1 ? sites.reduce((m, s) => val(s[1]) < val(m[1]) ? s : m)[0] : '';
+  const others = SITES[p.kind].filter(s => s !== 'Outro' && !bySite.has(s));
+  return (
+    <div className="cmp">
+      {sites.length > 1 && <div className="cmp-row">{sites.map(([site, x]) => (
+        <span key={site} className={cls('cmp-chip', site === best && 'best')}><small>{site}</small><b>{money(x.value, x.currency)}</b>{site === best && <em>mais barato</em>}</span>
+      ))}</div>}
+      {others.length > 0 && <small className="muted">Comparar em: {others.map((s, i) => <span key={s}>{i ? ' · ' : ''}<a href={searchLink(p, s)} target="_blank" rel="noopener">{s}</a></span>)}</small>}
+    </div>
+  );
 }

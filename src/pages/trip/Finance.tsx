@@ -4,6 +4,7 @@ import { updateTrip } from '../../lib/store';
 import { CURS, SYM, money, rate, useFx, useRateOn, type Cur, type Fx } from '../../lib/fx';
 import { cls, fmtDM, today, uid } from '../../lib/util';
 import type { Expense, ExpenseCat, Finance as Fin, FxBuy, Trip } from '../../types';
+import { OnTrip } from './OnTrip';
 
 export const CATS: { id: ExpenseCat; label: string; color: string; emoji: string }[] = [
   { id: 'passagem', label: 'Passagens', color: '#C2577A', emoji: '✈️' },
@@ -100,6 +101,7 @@ export default function Finance({ t }: { t: Trip }) {
 
   return (
     <div className="stack">
+      {t.start <= today() && today() <= t.end && <OnTrip t={t} fin={fin} fx={fx} />}
       <section className="fin-top">
         <div className="card pad fin-hero">
           <span className="eyebrow">Financeiro da {t.name}</span>
@@ -145,6 +147,8 @@ export default function Finance({ t }: { t: Trip }) {
           })}
         </section>
       )}
+
+      {!(t.start <= today() && today() <= t.end) && <OnTrip t={t} fin={fin} fx={fx} />}
 
       <section className="card pad stack">
         <div className="row wrap">

@@ -182,23 +182,11 @@ export default function Home() {
   return (
     <div className="stack-lg">
       <div className="dash">
-        <div className="dash-main">{focus ? <Hero t={focus} /> : (
+        <div className="dash-main">
+          <div className="o-hero">{focus ? <Hero t={focus} /> : (
           <section className="card pad stack"><span className="eyebrow">My travel world</span><h1>Para onde vamos agora?</h1><Link to="/viagens?nova=1" className="btn btn-primary" style={{ alignSelf: 'start' }}>Criar viagem</Link></section>
         )}</div>
-        <div className="dash-side">
-          <div className="stats">
-            <Link to="/viagens" className="card stat"><span>Viagens</span><b>{trips.length}</b><small>{trips.filter(t => !isDone(t)).length} em planejamento</small></Link>
-            <div className="card stat"><span>Países visitados</span><b>{visitedCountries.size}</b><small>{[...visitedCountries].map(flag).join(' ')}</small></div>
-            <div className="card stat"><span>Cidades visitadas</span><b>{visitedCities.size}</b><small>em {done.length} {done.length === 1 ? 'viagem' : 'viagens'}</small></div>
-            <Link to="/lugares" className="card stat"><span>Lugares salvos</span><b>{db.places.length}</b><small>{db.places.length ? 'ver no mapa' : 'importar do Google'}</small></Link>
-          </div>
-          {focus && <NowCard t={focus} />}
-          <div className="card pad"><MonthCalendar month={month} onMonth={setMonth} marks={marks} compact /></div>
-        </div>
-      </div>
-
-      <div className="dash">
-        <section className="card dash-main map-card">
+        <section className="card map-card o-map">
           <div className="map-card-head"><div><span className="eyebrow">My travel map</span><h2>Onde já fomos e para onde vamos</h2></div>
             <div className="legend"><span><i style={{ background: STATUS_COLOR['Concluída'] }} />Visitado</span><span><i style={{ background: STATUS_COLOR['Planejamento'] }} />Planejado</span><span><i style={{ background: '#94A3B8' }} />Lugar salvo</span></div></div>
           <GMap markers={markers} cluster={db.places.length > 30} height={420} maxZoom={6} onSelect={id => {
@@ -206,7 +194,17 @@ export default function Home() {
             else nav('/lugares?p=' + id.slice(2));
           }} />
         </section>
-        <section className="card dash-side pad">
+        </div>
+        <div className="dash-side">
+          <div className="stats o-stats">
+            <Link to="/viagens" className="card stat"><span>Viagens</span><b>{trips.length}</b><small>{trips.filter(t => !isDone(t)).length} em planejamento</small></Link>
+            <div className="card stat"><span>Países visitados</span><b>{visitedCountries.size}</b><small>{[...visitedCountries].map(flag).join(' ')}</small></div>
+            <div className="card stat"><span>Cidades visitadas</span><b>{visitedCities.size}</b><small>em {done.length} {done.length === 1 ? 'viagem' : 'viagens'}</small></div>
+            <Link to="/lugares" className="card stat"><span>Lugares salvos</span><b>{db.places.length}</b><small>{db.places.length ? 'ver no mapa' : 'importar do Google'}</small></Link>
+          </div>
+          {focus && <div className="o-now"><NowCard t={focus} /></div>}
+          <div className="card pad o-cal"><MonthCalendar month={month} onMonth={setMonth} marks={marks} compact /></div>
+        <section className="card pad o-countries">
           <h3>Países</h3>
           <div className="country-list">
             {[...countries.entries()].sort((a, b) => b[1].length - a[1].length).map(([c, ts]) => (
@@ -217,6 +215,7 @@ export default function Home() {
             ))}
           </div>
         </section>
+        </div>
       </div>
 
       {focus && <Ideas t={focus} />}

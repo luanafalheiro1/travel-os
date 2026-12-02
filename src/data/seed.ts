@@ -109,7 +109,7 @@ export function seed(): DB {
     trips: [eurotrip2027(), eurotrip2026()],
     places: [],
     photos: [],
-    settings: { mapsKey: '', mapId: '', homeCity: 'Rio', homeTz: 'America/Sao_Paulo', theme: 'auto', spaceName: 'PeLu pelo Mundo', people: ['Luana', 'Pedro'] },
+    settings: { mapsKey: '', mapId: '', homeCity: 'Rio', homeTz: 'America/Sao_Paulo', theme: 'auto', spaceName: 'Pelu Mundo', people: ['Luana', 'Pedro'] },
     docs: [], board: [], notes: [],
   };
 }

@@ -56,7 +56,7 @@ export default function Settings() {
       <section className="card pad stack">
         <h2>Nosso espaço</h2>
         <div className="grid2">
-          <label className="f">Nome do nosso espaço<input id="cfg-space" defaultValue={db.settings.spaceName || 'PeLu pelo Mundo'} maxLength={40} onBlur={e => update(d => { d.settings.spaceName = e.target.value.trim() || 'PeLu pelo Mundo'; })} /></label>
+          <label className="f">Nome do nosso espaço<input id="cfg-space" defaultValue={db.settings.spaceName || 'Pelu Mundo'} maxLength={40} onBlur={e => update(d => { d.settings.spaceName = e.target.value.trim() || 'Pelu Mundo'; })} /></label>
           <label className="f">Aparência<select id="cfg-theme" value={db.settings.theme || 'auto'} onChange={e => update(d => { d.settings.theme = e.target.value as any; })}>
             <option value="auto">Igual ao aparelho</option><option value="light">Modo normal</option><option value="dark">Modo noturno</option></select></label>
           <label className="f">Viajante 1<input id="cfg-p1" defaultValue={(db.settings.people || ['Luana', 'Pedro'])[0]} maxLength={20} onBlur={e => update(d => { const p = d.settings.people || ['Luana', 'Pedro']; d.settings.people = [e.target.value.trim() || 'Luana', p[1]]; })} /></label>
