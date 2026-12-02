@@ -46,3 +46,24 @@ export function useFx() {
 export const money = (v: number, c: Cur) => `${SYM[c]} ${v.toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 export const toBRL = (fx: Fx | null, v: number, c: Cur) => fx ? v * fx.brl[c] : null;
 export const brl = (v: number | null) => v == null ? '' : 'R$ ' + Math.round(v).toLocaleString('pt-BR');
+
+/** Cotação oficial (BCE) de um dia, para comparar com o CET pago na casa de câmbio. */
+const HKEY = 'travelos:fxh:v1';
+let hist: Record<string, number> = (() => { try { return JSON.parse(localStorage.getItem(HKEY) || '{}'); } catch { return {}; } })();
+export async function rateOn(date: string, c: Cur): Promise<number | null> {
+  if (c === 'BRL') return 1;
+  const k = date + c; if (hist[k]) return hist[k];
+  try {
+    const r = await fetch(`https://api.frankfurter.app/${date}?from=${c}&to=BRL`);
+    if (!r.ok) return null;
+    const j = await r.json(); const v = j.rates?.BRL; if (!v) return null;
+    hist[k] = v; try { localStorage.setItem(HKEY, JSON.stringify(hist)); } catch { /* cheio */ }
+    return v;
+  } catch { return null; }
+}
+export function useRateOn(date: string, c: Cur) {
+  const [v, setV] = useState<number | null>(hist[date + c] || null);
+  useEffect(() => { let live = true; if (date) rateOn(date, c).then(x => live && setV(x)); return () => { live = false; }; }, [date, c]);
+  return v;
+}
+export const rate = (v: number) => v.toFixed(4).replace('.', ',');

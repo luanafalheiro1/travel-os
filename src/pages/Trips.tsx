@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Loader2, Plus, Search, X } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Loader2, Plane, Plus, Search, X } from 'lucide-react';
 import { getDB, update, useDB } from '../lib/store';
 import { searchText, useMaps } from '../lib/gmaps';
 import { COUNTRY_TZ, CITIES } from '../data/cities';
@@ -89,6 +89,7 @@ export default function Trips() {
       <div className="row wrap">
         <div><span className="eyebrow">My travel collection</span><h1>Viagens</h1></div>
         <span className="sp" />
+        <Link className="btn" to="/passagens"><Plane size={16} />Buscar passagens</Link>
         <button className="btn btn-primary" onClick={() => setSp({ nova: '1' })}><Plus size={16} />Nova viagem</button>
       </div>
       <div className="row wrap">

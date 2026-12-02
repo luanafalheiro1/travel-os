@@ -102,6 +102,7 @@ export interface Trip {
   cover?: Cover;
   cityCovers?: Record<string, Cover>;
   purchases?: Purchase[];
+  finance?: Finance;
 }
 
 export interface SavedPlace extends PlaceRef {
@@ -134,6 +135,27 @@ export interface Purchase {
   note?: string;
 }
 
+/** Financeiro da viagem: o que já foi pago, o que está previsto e as compras de moeda. */
+export type ExpenseCat = 'hospedagem' | 'passagem' | 'transporte' | 'passeio' | 'comida' | 'compras' | 'outros';
+export interface Expense {
+  id: string;
+  cat: ExpenseCat;
+  name: string;
+  value: number;
+  currency: Currency;
+  date?: string;
+  status: 'pago' | 'previsto';
+  /** quanto saiu em reais, quando se sabe (ex.: pago no cartão) */
+  brl?: number;
+  note?: string;
+  purchaseId?: string;
+}
+export interface FxBuy { id: string; date: string; brl: number; amount: number; currency: Currency; where?: string }
+export interface Finance { expenses: Expense[]; fx: FxBuy[]; budget?: number }
+
+/** Busca de passagem salva, com os preços vistos em cada site. */
+export interface FlightSearch { id: string; from: string; to: string; out?: string; back?: string; adults: number; flex?: boolean; note?: string; prices: PricePoint[]; ts: number }
+
 /** Lista de desejos do casal: destinos e experiências para um dia. */
 export interface Wish { id: string; title: string; kind: 'destino' | 'experiência' | 'comida' | 'outro'; where?: string; priority: 1 | 2 | 3; when?: string; budget?: string; note?: string; url?: string; by?: string; done?: boolean; ts: number }
 
@@ -159,5 +181,6 @@ export interface DB {
   board?: Message[];
   notes?: Note[];
   wishes?: Wish[];
+  flights?: FlightSearch[];
   customCities?: Record<string, { lat: number; lng: number; tz: string; country: string; q: string }>;
 }

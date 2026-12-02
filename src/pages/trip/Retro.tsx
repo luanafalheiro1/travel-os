@@ -9,6 +9,8 @@ import { LocalPhoto } from '../../components/bits';
 import { CoverImg } from '../../components/trip-ui';
 import { MemTile, Viewer } from '../Memories';
 import { cityRuns, tripCountries } from '../Home';
+import { inBRL } from './Finance';
+import { useFx } from '../../lib/fx';
 
 /** Retrospectiva da viagem: números, cidades, fotos favoritas e trechos do diário. */
 export default function Retro({ t }: { t: Trip }) {
@@ -27,6 +29,8 @@ export default function Retro({ t }: { t: Trip }) {
   const past = t.end < today();
   const countries = tripCountries(t);
   const nights = Math.max(0, diffDays(t.start, t.end));
+  const fx = useFx();
+  const spent = t.finance ? t.finance.expenses.reduce((a, e) => a + inBRL(e, t.finance!, fx).v, 0) : 0;
 
   return (
     <div className="stack-lg">
@@ -50,6 +54,7 @@ export default function Retro({ t }: { t: Trip }) {
         <div><b>{past ? visited : items.length}</b><small>{past ? 'lugares visitados' : 'lugares no roteiro'}</small></div>
         <div><b>{photos.length}</b><small>fotos</small></div>
         <div><b>{favs.length}</b><small>favoritas</small></div>
+        {spent > 0 && <div><b>{(spent / 1000).toFixed(1).replace('.', ',')} mil</b><small>reais {past ? 'gastos' : 'previstos'} (Financeiro)</small></div>}
       </div>
 
       <section className="stack-sm">

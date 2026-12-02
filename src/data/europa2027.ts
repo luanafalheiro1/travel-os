@@ -1,4 +1,4 @@
-import type { Category, CheckGroup, DB, Day, Item, Leg, Purchase, Stay } from '../types';
+import type { Category, CheckGroup, DB, Day, Expense, Finance, Item, Leg, Purchase, Stay } from '../types';
 import { uid } from '../lib/util';
 import { london2027Days } from './london2027';
 
@@ -310,7 +310,60 @@ function patchV5(db: DB): DB {
   return { ...db, trips, patches: [...done, '2027-v5'] };
 }
 
-export function patchAll(db: DB): DB { return patchV5(patchV4(patchV3(patch2027(db)))); }
+/** v6: financeiro das duas Eurotrips, a partir das planilhas "Financeiro PeLu" (dez/2026). Só entra se a viagem ainda não tiver financeiro. */
+function patchV6(db: DB): DB {
+  const done = db.patches || [];
+  if (done.includes('fin-v1')) return db;
+  const trips = db.trips.map(t => t.finance ? t : t.id === 'eurotrip-2026' ? { ...t, finance: finance2026() } : t.id === 'eurotrip-2027' ? { ...t, finance: finance2027() } : t);
+  return { ...db, trips, patches: [...done, 'fin-v1'] };
+}
+
+export function patchAll(db: DB): DB { return patchV6(patchV5(patchV4(patchV3(patch2027(db))))); }
+
+type X = [cat: Expense['cat'], name: string, value: number, currency: Expense['currency'], date?: string, note?: string];
+const ex = (status: Expense['status']) => ([cat, name, value, currency, date, note]: X): Expense => ({ id: uid(), cat, name, value, currency, date, note, status });
+
+export function finance2026(): Finance {
+  const rows: X[] = [
+    ['hospedagem', 'Madri', 1077.37, 'BRL'], ['hospedagem', 'Londres', 2650.65, 'BRL'], ['hospedagem', 'Paris', 1737.91, 'BRL'],
+    ['hospedagem', 'Sorrento', 2157.00, 'BRL'], ['hospedagem', 'Roma', 1671.91, 'BRL'],
+    ['passagem', 'Rio → Madri', 5985.86, 'BRL'], ['passagem', 'Roma → Rio', 4923.26, 'BRL'],
+    ['transporte', 'Avião Madri → Londres', 102.65, 'EUR', '2026-05-18'], ['transporte', 'Eurostar Londres → Paris', 243.00, 'EUR', '2026-05-21'],
+    ['transporte', 'Avião Paris → Nápoles', 178.00, 'EUR', '2026-05-24'], ['transporte', 'Barca Nápoles → Sorrento', 43.65, 'EUR', '2026-05-24'],
+    ['transporte', 'Barca Sorrento → Nápoles', 43.65, 'EUR', '2026-05-27'], ['transporte', 'Trem Nápoles → Roma', 36.00, 'EUR', '2026-05-27'],
+    ['transporte', 'Trem Roma → Florença (ida e volta)', 222.00, 'EUR', '2026-05-29'],
+    ['outros', 'ETA Reino Unido', 19.61, 'EUR'], ['outros', 'ETA Reino Unido', 19.61, 'EUR'], ['outros', 'Chip de dados móveis', 50.00, 'EUR'],
+    ['passeio', 'Santiago Bernabéu', 74.10, 'EUR', '2026-05-17'], ['passeio', 'Warner Bros. Studio (Harry Potter)', 273.47, 'EUR', '2026-05-19'],
+    ['passeio', 'Rio Sena', 32.30, 'EUR', '2026-05-21'], ['passeio', 'Ópera Garnier', 53.00, 'EUR', '2026-05-21'], ['passeio', 'Louvre', 64.00, 'EUR', '2026-05-22'],
+    ['passeio', 'Passeio em Capri', 114.00, 'EUR', '2026-05-26'], ['passeio', 'Coliseu', 48.45, 'EUR', '2026-05-28'],
+    ['passeio', 'Aula de culinária em Florença', 49.97, 'EUR', '2026-05-29'], ['passeio', 'Vaticano', 61.75, 'EUR', '2026-05-30'],
+  ];
+  return { expenses: rows.map(ex('pago')), fx: [{ id: uid(), date: '2025-11-09', brl: 1500, amount: 232.70, currency: 'EUR' }] };
+}
+
+export function finance2027(): Finance {
+  const paid: X[] = [
+    ['passagem', 'Iberia Rio → Londres → Rio', 10159.04, 'BRL', '2027-04-21'],
+    ['transporte', 'Voo Londres → Amsterdã (Omio)', 1331.53, 'BRL', '2027-04-24'],
+    ['transporte', 'Trem Amsterdã → Bruxelas', 428.16, 'BRL', '2027-04-26'],
+    ['transporte', 'Voo Bruxelas → Milão (Omio, ITA)', 955.18, 'BRL', '2027-04-28'],
+    ['transporte', 'Voo Milão → Londres (Omio, ITA)', 1160.81, 'BRL', '2027-05-02'],
+  ];
+  const planned: X[] = [
+    ['hospedagem', 'ibis Heathrow 22 a 24/04', 1025.93, 'BRL', '2027-04-22', 'Pago no hotel, em libras'],
+    ['hospedagem', 'Best Western Amsterdam', 2736.00, 'BRL', '2027-04-24', 'Pago no hotel, em euros'],
+    ['hospedagem', 'Bedford Hotel Brussels', 1808.00, 'BRL', '2027-04-26', 'Pago no hotel, em euros'],
+    ['hospedagem', 'Hotel Bolzano', 3781.00, 'BRL', '2027-04-28', 'Pago no hotel, em euros'],
+    ['hospedagem', 'Studios2Let 02 a 08/05', 5109.00, 'BRL', '2027-05-02', 'Pago no hotel, em libras'],
+    ['hospedagem', 'ibis Heathrow 08/05', 487.00, 'BRL', '2027-05-08', 'Pago no hotel, em libras'],
+    ['transporte', 'Trem Londres ↔ Manchester', 97, 'EUR', undefined, 'Estimativa da Omio'],
+    ['passeio', 'Casa de Anne Frank', 33, 'EUR', undefined, 'Média'], ['passeio', 'Museu Van Gogh', 54, 'EUR', undefined, 'Média'],
+    ['passeio', 'Heineken Experience', 50, 'EUR', undefined, 'Média'], ['passeio', 'Passeio de barco pelos canais', 36, 'EUR', undefined, 'Média'],
+    ['passeio', 'Belgian Beer World', 44, 'EUR', undefined, 'Média'], ['passeio', 'Museu do Chocolate (Bruxelas)', 32, 'EUR', undefined, 'Média'],
+    ['passeio', 'Old Trafford', 72, 'EUR', undefined, 'Média'], ['outros', 'Chip de dados', 300, 'BRL', undefined, 'Média'],
+  ];
+  return { expenses: [...paid.map(ex('pago')), ...planned.map(ex('previsto'))], fx: [{ id: uid(), date: '2026-10-05', brl: 999.96, amount: 178.33, currency: 'EUR' }] };
+}
 
 /** Lista inicial da Eurotrip 2027: o que já foi comprado e o que falta. Sem preços inventados. */
 export function purchases2027(): Purchase[] {

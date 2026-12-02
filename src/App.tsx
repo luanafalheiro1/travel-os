@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { HashRouter, NavLink, Route, Routes, useLocation, useMatch } from 'react-router-dom';
-import { Compass, Heart, Home as HomeIcon, Images, Luggage, MapPinned, Moon, Settings as Cog, Sun, WifiOff } from 'lucide-react';
+import { Compass, Heart, Home as HomeIcon, Images, Luggage, MapPinned, Moon, Plane, Settings as Cog, Sun, WifiOff } from 'lucide-react';
 import { update, useDB } from './lib/store';
 import { ensureMaps } from './lib/gmaps';
 import { Clock } from './components/bits';
@@ -13,6 +13,7 @@ import Explore from './pages/Explore';
 import Settings from './pages/Settings';
 import Mural from './pages/Mural';
 import Memories from './pages/Memories';
+import Flights from './pages/Flights';
 
 const ToastCtx = createContext<(m: string) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
@@ -22,6 +23,7 @@ const NAV = [
   { to: '/viagens', label: 'Viagens', icon: Luggage },
   { to: '/memorias', label: 'Memórias', icon: Images },
   { to: '/explorar', label: 'Explorar', icon: Compass },
+  { to: '/passagens', label: 'Passagens', icon: Plane, desk: true },
   { to: '/lugares', label: 'Meus lugares', icon: MapPinned, desk: true },
   { to: '/nos', label: 'Nós dois', icon: Heart },
 ];
@@ -63,7 +65,7 @@ function Shell() {
         <div className="topbar-in">
           <NavLink to="/" className="brand"><span className="brand-mark">✈</span><span className="brand-t">Travel OS<small>{db.settings.spaceName || 'PeLu pelo Mundo'}</small></span></NavLink>
           <nav className="topnav">
-            {NAV.map(n => <NavLink key={n.to} to={n.to} end={n.end}>{n.label}</NavLink>)}
+            {NAV.map(n => <NavLink key={n.to} to={n.to} end={n.end} className={n.to === '/lugares' ? 'nav-x' : undefined}>{n.label}</NavLink>)}
           </nav>
           <span className="sp" />
           <Clock trip={ctxTrip} />
@@ -83,6 +85,7 @@ function Shell() {
           <Route path="/config" element={<Settings />} />
           <Route path="/nos" element={<Mural />} />
           <Route path="/memorias" element={<Memories />} />
+          <Route path="/passagens" element={<Flights />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>

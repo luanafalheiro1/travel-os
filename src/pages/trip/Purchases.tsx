@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CheckCircle2, ExternalLink, Plus, Search, Ticket, TrainFront, TrendingDown, TrendingUp, X } from 'lucide-react';
 import { updateTrip } from '../../lib/store';
 import { CURS, SYM, brl, money, toBRL, useFx, type Cur } from '../../lib/fx';
-import { cls, fmtDM, today, uid } from '../../lib/util';
+import { cls, fmtDM, norm, today, uid } from '../../lib/util';
 import type { Purchase, PricePoint, Trip } from '../../types';
 import { ConfirmDelete } from './Tabs';
 import { useToast } from '../../App';
@@ -124,7 +124,7 @@ function BuyCard({ p, t, set, fx, toast }: { p: Purchase; t: Trip; set: (fn: (p:
         <ConfirmDelete label="Excluir" onConfirm={() => updateTrip(t.id, tr => { tr.purchases = (tr.purchases || []).filter(x => x.id !== p.id); })} />
       </div>
       {price && <PriceForm sites={SITES[p.kind]} def={p.site} onSave={x => { set(q => { q.prices.push(x); }); setPrice(false); toast('Preço registrado'); }} />}
-      {paid && <PriceForm sites={SITES[p.kind]} def={p.site} paid onSave={x => { set(q => { q.status = 'comprado'; q.paid = { value: x.value, currency: x.currency }; if (x.site) q.site = x.site; }); setPaid(false); toast('Marcado como comprado'); }} />}
+      {paid && <PriceForm sites={SITES[p.kind]} def={p.site} paid onSave={x => { set(q => { q.status = 'comprado'; q.paid = { value: x.value, currency: x.currency }; if (x.site) q.site = x.site; }); toFinance(t, p, x); setPaid(false); toast('Comprado e lançado no Financeiro'); }} />}
     </article>
   );
 }
@@ -172,3 +172,14 @@ function AddPurchase({ kind, t, onClose }: { kind: Purchase['kind']; t: Trip; on
   );
 }
 
+
+/** Ao marcar como comprado, lança (ou atualiza) o gasto no Financeiro da viagem. */
+function toFinance(t: Trip, p: Purchase, x: PricePoint) {
+  updateTrip(t.id, tr => {
+    tr.finance = tr.finance || { expenses: [], fx: [] };
+    const ex = tr.finance.expenses.find(e => e.purchaseId === p.id) || tr.finance.expenses.find(e => e.status === 'previsto' && norm(e.name) === norm(p.name));
+    const data = { cat: p.kind === 'passeio' ? 'passeio' as const : 'transporte' as const, name: p.name, value: x.value, currency: x.currency, date: p.date, status: 'pago' as const, purchaseId: p.id };
+    if (ex) Object.assign(ex, data, { brl: undefined, note: x.site ? 'Comprado no ' + x.site : ex.note });
+    else tr.finance.expenses.push({ id: uid(), ...data, note: x.site ? 'Comprado no ' + x.site : undefined });
+  });
+}
