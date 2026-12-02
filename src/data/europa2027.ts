@@ -358,7 +358,15 @@ function patchV8(db: DB): DB {
   return { ...db, trips, patches: [...done, 'fin-v3-cidades'] };
 }
 
-export function patchAll(db: DB): DB { return patchV8(patchV7(patchV6(patchV5(patchV4(patchV3(patch2027(db))))))); }
+/** v9: nome do espaço passou a ser "Pelu Mundo" (pedido da Luana em 02/12/2026). Só troca se ainda estiver com o nome antigo. */
+function patchV9(db: DB): DB {
+  const done = db.patches || [];
+  if (done.includes('nome-pelu-mundo')) return db;
+  const old = !db.settings.spaceName || db.settings.spaceName === 'PeLu pelo Mundo';
+  return { ...db, settings: old ? { ...db.settings, spaceName: 'Pelu Mundo' } : db.settings, patches: [...done, 'nome-pelu-mundo'] };
+}
+
+export function patchAll(db: DB): DB { return patchV9(patchV8(patchV7(patchV6(patchV5(patchV4(patchV3(patch2027(db)))))))); }
 
 type X = [cat: Expense['cat'], name: string, value: number, currency: Expense['currency'], date?: string, note?: string];
 const ex = (status: Expense['status']) => ([cat, name, value, currency, date, note]: X): Expense => ({ id: uid(), cat, name, value, currency, date, note, status });
