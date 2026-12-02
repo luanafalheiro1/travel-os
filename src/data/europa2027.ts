@@ -211,4 +211,17 @@ export function patch2027(db: DB): DB {
   return { ...db, trips, patches: [...done, '2027-reservas'] };
 }
 
-export function patchAll(db: DB): DB { return patchV3(patch2027(db)); }
+/** v4: repõe hospedagens reservadas que faltarem (só acrescenta, nunca remove). */
+function patchV4(db: DB): DB {
+  const done = db.patches || [];
+  if (done.includes('2027-v4-stays')) return db;
+  const trips = db.trips.map(t => {
+    if (t.id !== 'eurotrip-2027') return t;
+    const missing = stays2027().filter(n => !t.stays.some(s => s.name === n.name && s.checkin === n.checkin));
+    if (!missing.length) return t;
+    return { ...t, stays: [...t.stays, ...missing].sort((a, b) => a.checkin.localeCompare(b.checkin)) };
+  });
+  return { ...db, trips, patches: [...done, '2027-v4-stays'] };
+}
+
+export function patchAll(db: DB): DB { return patchV4(patchV3(patch2027(db))); }
