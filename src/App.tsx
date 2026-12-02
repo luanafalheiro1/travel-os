@@ -43,7 +43,7 @@ function MoreSheet({ onClose }: { onClose: () => void }) {
       <div className="more-sheet" onClick={e => e.stopPropagation()} role="dialog" aria-label="Menu">
         <div className="row"><b>Menu</b><span className="sp" /><button className="icon-btn" onClick={onClose} aria-label="Fechar"><X size={18} /></button></div>
         <div className="more-grid">
-          {[...NAV, ...EXTRA].map(n => <NavLink key={n.to} to={n.to} end={'end' in n ? n.end : undefined} onClick={onClose}><n.icon size={22} /><span>{n.label}</span></NavLink>)}
+          {[...NAV, ...EXTRA].map(n => <NavLink key={n.to} to={n.to} end={'end' in n ? Boolean(n.end) : undefined} onClick={onClose}><n.icon size={22} /><span>{n.label}</span></NavLink>)}
         </div>
       </div>
     </div>
