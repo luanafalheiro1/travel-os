@@ -118,6 +118,8 @@ export interface Trip {
   eats?: Eat[];
   /** planilha do Google ligada ao Financeiro */
   sheet?: { id: string; at?: number; error?: string };
+  /** guia público publicado (link para compartilhar) */
+  guide?: { id: string; at: number; opts: { stays: boolean; eats: boolean; tips: boolean; notes: boolean; authors: boolean; times: boolean } };
 }
 
 export interface SavedPlace extends PlaceRef {
@@ -193,7 +195,9 @@ export interface FlightSearch { id: string; from: string; to: string; out?: stri
 
 /** Lista de desejos do casal: destinos e experiências para um dia. */
 /** Meta de dinheiro guardado para uma viagem (casal, amigos ou família). */
-export interface Goal { id: string; title: string; emoji?: string; target: number; currency: 'EUR' | 'GBP' | 'CHF' | 'USD' | 'BRL'; deadline?: string; who: string[]; trip?: string; note?: string; done?: boolean; ts: number; deposits: Deposit[] }
+export interface Goal { id: string; title: string; emoji?: string; target: number; currency: 'EUR' | 'GBP' | 'CHF' | 'USD' | 'BRL'; deadline?: string; who: string[]; trip?: string; note?: string; done?: boolean; ts: number; deposits: Deposit[];
+  /** moeda da viagem e a cotação que queremos pagar (alerta de câmbio) */
+  fx?: { cur: 'EUR' | 'GBP' | 'CHF' | 'USD'; target?: number } }
 export interface Deposit { id: string; who: string; value: number; date: string; note?: string; ts: number }
 export interface Wish { id: string; title: string; kind: 'destino' | 'experiência' | 'comida' | 'outro'; where?: string; priority: 1 | 2 | 3; when?: string; budget?: string; note?: string; url?: string; by?: string; done?: boolean; ts: number }
 

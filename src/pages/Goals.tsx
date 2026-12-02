@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, PiggyBank, Plus, Trash2, Undo2, X } from 'lucide-react';
+import { Check, Pencil, PiggyBank, Plus, Trash2, Undo2, X } from 'lucide-react';
 import { update, useDB } from '../lib/store';
 import { useMe } from '../lib/me';
-import { CURS, SYM, type Cur } from '../lib/fx';
+import { CURS, SYM, useFx, useFxSeries, type Cur } from '../lib/fx';
 import { cls, today, uid } from '../lib/util';
 import type { Goal } from '../types';
 import { Empty } from '../components/bits';
@@ -63,6 +63,7 @@ function GoalCard({ g }: { g: Goal }) {
   const [me] = useMe();
   const [dep, setDep] = useState(false);
   const [hist, setHist] = useState(false);
+  const [edit, setEdit] = useState(false);
   const s = goalStats(g);
   const trip = g.trip ? db.trips.find(t => t.id === g.trip) : null;
   const c = g.currency as Cur;
@@ -90,6 +91,7 @@ function GoalCard({ g }: { g: Goal }) {
           {late && <> O prazo já passou.</>}
         </p>
       ) : <p className="small goal-ok" style={{ margin: 0 }}>Meta batida! 🎉</p>}
+      <FxBox g={g} />
       {g.who.length > 1 && (
         <div className="goal-who">
           {s.byWho.map(w => (
@@ -104,6 +106,7 @@ function GoalCard({ g }: { g: Goal }) {
         {!g.done && <button className="btn btn-sm btn-primary" onClick={() => setDep(true)}><PiggyBank size={14} />Guardei dinheiro</button>}
         {g.deposits.length > 0 && <button className="btn btn-sm" onClick={() => setHist(!hist)}>{hist ? 'Esconder' : 'Ver'} histórico ({g.deposits.length})</button>}
         <span className="sp" />
+        <button className="icon-btn sm" title="Editar meta" aria-label="Editar meta" onClick={() => setEdit(true)}><Pencil size={14} /></button>
         <button className="icon-btn sm" title={g.done ? 'Reabrir meta' : 'Marcar como concluída'} aria-label={g.done ? 'Reabrir meta' : 'Marcar como concluída'} onClick={() => set(x => { x.done = !x.done; })}>{g.done ? <Undo2 size={14} /> : <Check size={14} />}</button>
         <button className="icon-btn sm" aria-label="Apagar meta" title="Apagar meta" onClick={() => { if (confirm(`Apagar a meta "${g.title}" e todo o histórico dela?`)) update(d => { d.goals = (d.goals || []).filter(x => x.id !== g.id); }); }}><Trash2 size={14} /></button>
       </div>
@@ -119,6 +122,7 @@ function GoalCard({ g }: { g: Goal }) {
           ))}
         </ul>
       )}
+      {edit && <GoalForm g={g} onClose={() => setEdit(false)} />}
       {dep && <DepositForm g={g} me={me} onClose={() => setDep(false)} />}
     </article>
   );
@@ -151,29 +155,73 @@ function DepositForm({ g, me, onClose }: { g: Goal; me: string; onClose: () => v
   );
 }
 
-function GoalForm({ onClose }: { onClose: () => void }) {
+type FxCur = 'EUR' | 'GBP' | 'CHF' | 'USD';
+const FX_NAME: Record<FxCur, string> = { EUR: 'Euro', GBP: 'Libra', USD: 'Dólar', CHF: 'Franco suíço' };
+
+/** Cotação de hoje x alvo da meta, com a faixa dos últimos 30 dias. */
+export function fxCheck(g: Goal, fx: ReturnType<typeof useFx>) {
+  if (!g.fx || !fx) return null;
+  const now = fx.brl[g.fx.cur]; if (!now) return null;
+  return { now, hit: !!g.fx.target && now <= g.fx.target, diff: g.fx.target ? now - g.fx.target : 0 };
+}
+
+function FxBox({ g }: { g: Goal }) {
+  const fx = useFx();
+  const series = useFxSeries(g.fx?.cur);
+  const c = fxCheck(g, fx);
+  if (!g.fx || !c) return null;
+  const cur = g.fx.cur; const r2 = (v: number) => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const vals = series.map(x => x.v); const lo = vals.length ? Math.min(...vals) : 0, hi = vals.length ? Math.max(...vals) : 0;
+  const pos = hi > lo ? ((c.now - lo) / (hi - lo)) * 100 : 50;
+  const saved = goalStats(g).saved;
+  const inFx = g.currency === 'BRL' ? saved / c.now : null;
+  return (
+    <div className={cls('fx-box', c.hit && 'hit')}>
+      <div className="row wrap" style={{ gap: 6 }}>
+        <b className="small">{FX_NAME[cur]} hoje: {r2(c.now)}</b>
+        {g.fx.target ? <span className={cls('tag', c.hit ? 'ok' : 'warn')}>{c.hit ? 'Abaixo do alvo: bom momento para comprar' : `Faltam ${r2(c.diff)} para o alvo de ${r2(g.fx.target)}`}</span> : null}
+      </div>
+      {vals.length > 3 && (
+        <div className="fx-range" title="Cotação oficial dos últimos 30 dias">
+          <small className="muted">30 dias: {r2(lo)}</small>
+          <div className="fx-track"><i style={{ left: pos + '%' }} />{g.fx.target && g.fx.target > lo && g.fx.target < hi ? <em style={{ left: ((g.fx.target - lo) / (hi - lo)) * 100 + '%' }} /> : null}</div>
+          <small className="muted">{r2(hi)}</small>
+        </div>
+      )}
+      {inFx != null && saved > 0 && <small className="muted">O que já guardaram vale cerca de {SYM[cur]} {Math.floor(inFx).toLocaleString('pt-BR')} hoje.</small>}
+      <small className="muted">Cotação oficial (Banco Central Europeu). Na Wise, Revolut ou casa de câmbio sai um pouco mais caro.</small>
+    </div>
+  );
+}
+
+function GoalForm({ onClose, g }: { onClose: () => void; g?: Goal }) {
   const db = useDB();
   const people = db.settings.people || ['Luana', 'Pedro'];
-  const [f, setF] = useState({ title: '', emoji: '✈️', target: '', currency: 'BRL' as Cur, deadline: '', trip: '', who: people.join(', '), start: '' });
+  const fx = useFx();
+  const nf = (v?: number) => v ? String(v).replace('.', ',') : '';
+  const [f, setF] = useState({ title: g?.title || '', emoji: g?.emoji || '✈️', target: nf(g?.target), currency: (g?.currency || 'BRL') as Cur, deadline: g?.deadline || '', trip: g?.trip || '', who: (g?.who || people).join(', '), start: '', fxCur: (g?.fx?.cur || '') as FxCur | '', fxTarget: nf(g?.fx?.target) });
   const t = num(f.target);
   const who = f.who.split(',').map(x => x.trim()).filter(Boolean);
-  const upcoming = db.trips.filter(x => x.end >= today());
+  const upcoming = db.trips.filter(x => x.end >= today() || x.id === g?.trip);
   return (
     <div className="modal-wrap" onClick={onClose}>
       <form className="modal card" onClick={e => e.stopPropagation()} onSubmit={e => {
         e.preventDefault(); if (!f.title.trim() || !(t > 0)) return;
         const st = num(f.start);
         const ppl = who.length ? who : [people[0]];
+        const ft = num(f.fxTarget);
+        const fxv = f.fxCur ? { cur: f.fxCur, target: ft > 0 ? ft : undefined } : undefined;
+        if (g) { update(d => { const x = d.goals?.find(y => y.id === g.id); if (!x) return; Object.assign(x, { title: f.title.trim(), emoji: f.emoji, target: t, currency: f.currency, deadline: f.deadline || undefined, trip: f.trip || undefined, who: ppl, fx: fxv }); }); onClose(); return; }
         update(d => { d.goals = [...(d.goals || []), {
           id: uid(), title: f.title.trim(), emoji: f.emoji, target: t, currency: f.currency, deadline: f.deadline || undefined, trip: f.trip || undefined,
-          who: ppl, ts: Date.now(),
+          who: ppl, ts: Date.now(), fx: fxv,
           // o que já estava guardado entra dividido igualmente entre todos
           deposits: st > 0 ? ppl.map(w => ({ id: uid(), who: w, value: Math.round((st / ppl.length) * 100) / 100, date: today(), note: 'Já estava guardado', ts: Date.now() })) : [],
         }]; });
         onClose();
       }}>
-        <div className="row"><h2>Nova meta</h2><span className="sp" /><button type="button" className="icon-btn" onClick={onClose} aria-label="Fechar"><X size={18} /></button></div>
-        <label className="f">Para quê<input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} placeholder="Ex.: Japão 2028" autoFocus maxLength={80} /></label>
+        <div className="row"><h2>{g ? 'Editar meta' : 'Nova meta'}</h2><span className="sp" /><button type="button" className="icon-btn" onClick={onClose} aria-label="Fechar"><X size={18} /></button></div>
+        <label className="f">Para quê<input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} placeholder="Ex.: Japão 2028" autoFocus={!g} maxLength={80} /></label>
         <div className="emoji-pick">{EMOJIS.map(e => <button type="button" key={e} className={cls('chip-btn', f.emoji === e && 'on')} onClick={() => setF({ ...f, emoji: e })}>{e}</button>)}</div>
         <div className="grid2">
           <label className="f">Quanto juntar
@@ -183,10 +231,18 @@ function GoalForm({ onClose }: { onClose: () => void }) {
           <label className="f">Até quando<input type="date" value={f.deadline} onChange={e => setF({ ...f, deadline: e.target.value })} /></label>
         </div>
         <label className="f">Quem participa (separe por vírgula)<input value={f.who} onChange={e => setF({ ...f, who: e.target.value })} placeholder="Ex.: Luana, Pedro, Bia" /></label>
-        <label className="f">Já têm algum valor guardado? (opcional)<input inputMode="decimal" value={f.start} onChange={e => setF({ ...f, start: e.target.value })} placeholder="0,00" /></label>
+        {!g && <label className="f">Já têm algum valor guardado? (opcional)<input inputMode="decimal" value={f.start} onChange={e => setF({ ...f, start: e.target.value })} placeholder="0,00" /></label>}
         {upcoming.length > 0 && <label className="f">Ligar a uma viagem (opcional)<select value={f.trip} onChange={e => setF({ ...f, trip: e.target.value })}><option value="">Nenhuma</option>{upcoming.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>}
-        <p className="small muted" style={{ margin: 0 }}>A meta é dividida igualmente entre quem participa. Cada um vê quanto já guardou e quanto falta.</p>
-        <button className="btn btn-primary" disabled={!f.title.trim() || !(t > 0)}>Criar meta</button>
+        <fieldset className="fx-field">
+          <legend className="small"><b>Alerta de câmbio (opcional)</b></legend>
+          <div className="grid2">
+            <label className="f">Moeda da viagem<select value={f.fxCur} onChange={e => setF({ ...f, fxCur: e.target.value as FxCur | '' })}><option value="">Sem alerta</option>{(['EUR', 'GBP', 'USD', 'CHF'] as FxCur[]).map(c => <option key={c} value={c}>{FX_NAME[c]} ({SYM[c]})</option>)}</select></label>
+            <label className="f">Avisar quando ficar abaixo de (R$)<input inputMode="decimal" disabled={!f.fxCur} value={f.fxTarget} onChange={e => setF({ ...f, fxTarget: e.target.value })} placeholder={f.fxCur && fx ? fx.brl[f.fxCur].toFixed(2).replace('.', ',') : 'Ex.: 6,00'} /></label>
+          </div>
+          {f.fxCur && fx && <small className="muted">Hoje: R$ {fx.brl[f.fxCur].toFixed(2).replace('.', ',')}. Quando a cotação ficar abaixo do alvo, aparece um aviso na tela inicial.</small>}
+        </fieldset>
+        {!g && <p className="small muted" style={{ margin: 0 }}>A meta é dividida igualmente entre quem participa. Cada um vê quanto já guardou e quanto falta.</p>}
+        <button className="btn btn-primary" disabled={!f.title.trim() || !(t > 0)}>{g ? 'Salvar' : 'Criar meta'}</button>
       </form>
     </div>
   );

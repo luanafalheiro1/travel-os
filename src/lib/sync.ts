@@ -18,6 +18,8 @@ export function supa() {
   return sb;
 }
 
+export const spaceId = () => mem.space;
+
 /* ---------- estado visível na tela de Ajustes ---------- */
 export type SyncStatus = 'off' | 'signed-out' | 'connecting' | 'ok' | 'offline' | 'error';
 interface SyncState { status: SyncStatus; email?: string; space?: string; last?: number; error?: string; pending: number }

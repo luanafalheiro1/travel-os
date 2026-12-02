@@ -1,4 +1,4 @@
-import { goalStats } from './Goals';
+import { fxCheck, goalStats } from './Goals';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, BedDouble, CheckCircle2, ChevronRight, CircleDashed, Compass, Loader2, MapPin, Plane, Sparkles, Ticket } from 'lucide-react';
@@ -279,10 +279,14 @@ function NowCard({ t }: { t: Trip }) {
 
 function GoalsStrip() {
   const db = useDB();
+  const fx = useFx();
   const gs = (db.goals || []).filter(g => !g.done);
   if (!gs.length) return null;
+  const hits = gs.map(g => ({ g, c: fxCheck(g, fx) })).filter(x => x.c?.hit);
+  const nm: Record<string, string> = { EUR: 'Euro', GBP: 'Libra', USD: 'Dólar', CHF: 'Franco' };
   return (
     <Link to="/metas" className="card pad goals-strip o-stats">
+      {hits.map(({ g, c }) => <div key={g.id} className="fx-alert">💶 <b>{nm[g.fx!.cur]} a R$ {c!.now.toFixed(2).replace('.', ',')}</b>, abaixo do alvo de R$ {g.fx!.target!.toFixed(2).replace('.', ',')} ({g.title}). Bom momento para comprar.</div>)}
       <span className="eyebrow">Juntando dinheiro</span>
       {gs.slice(0, 3).map(g => { const s = goalStats(g); return (
         <div key={g.id} className="goal-mini">

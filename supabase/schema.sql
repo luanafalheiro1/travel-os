@@ -93,3 +93,23 @@ grant usage on schema public to authenticated;
 grant select on public.spaces, public.space_members to authenticated;
 grant select, insert, update, delete on public.space_invites, public.space_data to authenticated;
 grant execute on function public.is_member(uuid), public.create_space(text), public.accept_invites(), public.touch_space_data() to authenticated;
+
+-- Guias públicos: cópia limpa do roteiro que qualquer pessoa com o link lê.
+create table if not exists public.public_guides (
+  id text primary key,
+  space_id uuid not null references public.spaces on delete cascade,
+  data jsonb not null,
+  updated_at timestamptz not null default now(),
+  created_by uuid default auth.uid()
+);
+alter table public.public_guides enable row level security;
+drop policy if exists "guias: leitura pública" on public.public_guides;
+create policy "guias: leitura pública" on public.public_guides for select to anon, authenticated using (true);
+drop policy if exists "guias: membros publicam" on public.public_guides;
+create policy "guias: membros publicam" on public.public_guides for insert to authenticated with check (public.is_member(space_id));
+drop policy if exists "guias: membros atualizam" on public.public_guides;
+create policy "guias: membros atualizam" on public.public_guides for update to authenticated using (public.is_member(space_id)) with check (public.is_member(space_id));
+drop policy if exists "guias: membros apagam" on public.public_guides;
+create policy "guias: membros apagam" on public.public_guides for delete to authenticated using (public.is_member(space_id));
+grant select on public.public_guides to anon;
+grant select, insert, update, delete on public.public_guides to authenticated;

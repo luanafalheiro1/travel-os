@@ -15,8 +15,11 @@ const emit = () => subs.forEach(f => f());
 
 function setStatus(s: MapsStatus, msg = '') { status = s; errorMsg = msg; emit(); }
 
+let keyOverride = '';
+/** Para o guia público: usa a chave de quem publicou (ela só funciona neste site). */
+export function setGuideMapsKey(k?: string) { if (k && !getDB().settings.mapsKey) keyOverride = k; }
 export function ensureMaps(): Promise<void> {
-  const key = getDB().settings.mapsKey.trim();
+  const key = (getDB().settings.mapsKey || keyOverride).trim();
   if (!key) { setStatus('nokey'); return Promise.reject(new Error('nokey')); }
   if (loadPromise && loadingKey === key) return loadPromise;
   if (loadPromise && loadingKey !== key) { location.reload(); return loadPromise; }

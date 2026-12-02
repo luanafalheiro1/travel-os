@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom';
-import { FileText, History, UtensilsCrossed, Wallet, ImagePlus, ShoppingBag, ArrowLeft, BedDouble, CalendarDays, CheckCircle2, CircleDashed, ClipboardList, Copy, Lightbulb, Map as MapIcon, NotebookPen, Pencil, Plane, Route, Ticket, Users, X } from 'lucide-react';
+import { FileText, History, UtensilsCrossed, Wallet, ImagePlus, ShoppingBag, ArrowLeft, BedDouble, CalendarDays, CheckCircle2, CircleDashed, ClipboardList, Copy, Globe, Lightbulb, Map as MapIcon, NotebookPen, Pencil, Plane, Route, Ticket, Users, X } from 'lucide-react';
+import ShareGuide from './trip/ShareGuide';
 import { update, updateTrip, useDB } from '../lib/store';
 import { useMaps } from '../lib/gmaps';
 import { cityInfo, flag } from '../data/cities';
@@ -41,6 +42,7 @@ export default function TripPage() {
   const t = db.trips.find(x => x.id === id);
   const [edit, setEdit] = useState(false);
   const [cover, setCover] = useState(false);
+  const [share, setShare] = useState(false);
   if (!t) return <div className="stack"><h1>Viagem não encontrada</h1><Link to="/viagens">Ver todas as viagens</Link></div>;
   const td = today();
   const live = t.start <= td && td <= t.end;
@@ -61,11 +63,13 @@ export default function TripPage() {
           <div className="trip-hero-side">
             {live ? <span className="pill-glass">Viagem em andamento</span> : n > 0 ? <div className="pill-glass cd-glass"><LiveCountdown t={t} /></div> : null}
             <div className="row"><button className="pill-glass btn-glass" onClick={() => setCover(true)}><ImagePlus size={14} />Capa</button>
-            <button className="pill-glass btn-glass" onClick={() => setEdit(true)}><Pencil size={14} />Editar</button></div>
+            <button className="pill-glass btn-glass" onClick={() => setEdit(true)}><Pencil size={14} />Editar</button>
+            <button className="pill-glass btn-glass" onClick={() => setShare(true)}><Globe size={14} />Guia</button></div>
           </div>
         </div>
       </section>
 
+      {share && <ShareGuide t={t} onClose={() => setShare(false)} />}
       <nav className="tabs" aria-label="Seções da viagem">
         {TABS.map(x => <NavLink key={x.id} to={`/viagem/${t.id}/${x.id}`} className={() => (tab === x.id ? 'on' : '')}><x.icon size={16} />{x.label}</NavLink>)}
       </nav>

@@ -68,3 +68,25 @@ export function useRateOn(date: string, c: Cur) {
   return v;
 }
 export const rate = (v: number) => v.toFixed(4).replace('.', ',');
+
+/** Cotação oficial dos últimos dias (para saber se hoje está barato). Guarda um dia. */
+const SKEY = 'travelos:fxs:v1';
+export async function fxSeries(c: Cur, days = 30): Promise<{ date: string; v: number }[]> {
+  if (c === 'BRL') return [];
+  let store: Record<string, { at: number; s: { date: string; v: number }[] }> = {};
+  try { store = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch { /* */ }
+  const k = c + days; if (store[k] && Date.now() - store[k].at < 12 * 36e5) return store[k].s;
+  try {
+    const from = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
+    const r = await fetch(`https://api.frankfurter.dev/v1/${from}..?base=${c}&symbols=BRL`);
+    const j = await r.json();
+    const s = Object.entries(j.rates || {}).map(([date, x]) => ({ date, v: (x as { BRL: number }).BRL })).sort((a, b) => a.date.localeCompare(b.date));
+    store[k] = { at: Date.now(), s }; try { localStorage.setItem(SKEY, JSON.stringify(store)); } catch { /* */ }
+    return s;
+  } catch { return store[k]?.s || []; }
+}
+export function useFxSeries(c?: Cur, days = 30) {
+  const [s, setS] = useState<{ date: string; v: number }[]>([]);
+  useEffect(() => { if (!c || c === 'BRL') return; let live = true; fxSeries(c, days).then(x => live && setS(x)); return () => { live = false; }; }, [c, days]);
+  return s;
+}

@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BedDouble, Camera, Check, ExternalLink, FileText, ImagePlus, Loader2, LocateFixed, Plane, Plus, Radar, Search, Trash2, X } from 'lucide-react';
+import { BedDouble, Camera, ClipboardPaste, Check, ExternalLink, FileText, ImagePlus, Loader2, LocateFixed, Plane, Plus, Radar, Search, Trash2, X } from 'lucide-react';
 import { docURL, deletePhotoBlob, photoDate, savePhotoBlob, shrinkImage, update, updateTrip, useDB } from '../../lib/store';
 import { useMaps } from '../../lib/gmaps';
 import { cityInfo } from '../../data/cities';
@@ -13,6 +13,7 @@ import { GPhoto, LocalPhoto, longDate } from '../../components/bits';
 import { PlaceDrawer } from '../../components/places';
 import { DAY_COLORS, conflicts, coord, locateItems } from './Itinerary';
 import { useToast } from '../../App';
+import ImportBooking from './ImportBooking';
 
 /* ================= Calendário da viagem ================= */
 export function TripCalendar({ t }: { t: Trip }) {
@@ -100,11 +101,16 @@ export function TripMap({ t }: { t: Trip }) {
 export function Bookings({ t }: { t: Trip }) {
   const [editStay, setEditStay] = useState<Stay | null>(null);
   const [editLeg, setEditLeg] = useState<Leg | null>(null);
+  const [imp, setImp] = useState(false);
   const nights = Math.max(0, diffDays(t.start, t.end));
   const gaps: string[] = [];
   for (let i = 0; i < nights; i++) { const n = addDays(t.start, i); if (!t.stays.some(s => s.checkin <= n && n < s.checkout) && !t.legs.some(l => l.date === n && l.arrDate && l.arrDate > n)) gaps.push(n); }
   return (
     <div className="stack-lg">
+      <button className="import-cta" onClick={() => setImp(true)}>
+        <ClipboardPaste size={22} />
+        <span><b>Importar reserva</b><small>Escolha o PDF ou cole o e-mail de confirmação. O app preenche tudo para você conferir.</small></span>
+      </button>
       <section className="stack">
         <div className="row"><h2>Hospedagens</h2><span className="sp" /><button className="btn btn-sm btn-primary" onClick={() => setEditStay({ id: uid(), city: '', name: '', checkin: t.start, checkout: addDays(t.start, 1), info: [] })}><Plus size={15} />Hospedagem</button></div>
         {gaps.length > 0 && <div className="tag warn" style={{ alignSelf: 'start', whiteSpace: 'normal' }}>{gaps.length} {gaps.length === 1 ? 'noite' : 'noites'} sem hospedagem: {compactDates(gaps)}</div>}
@@ -155,6 +161,7 @@ export function Bookings({ t }: { t: Trip }) {
       </section>
       {editStay && <StayForm t={t} s={editStay} onClose={() => setEditStay(null)} />}
       {editLeg && <LegForm t={t} l={editLeg} onClose={() => setEditLeg(null)} />}
+      {imp && <ImportBooking t={t} onClose={() => setImp(false)} onStay={s => { setImp(false); setEditStay(s); }} onLeg={l => { setImp(false); setEditLeg(l); }} />}
     </div>
   );
 }

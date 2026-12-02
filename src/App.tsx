@@ -17,6 +17,7 @@ import Memories from './pages/Memories';
 import Flights from './pages/Flights';
 import Spend from './pages/Spend';
 import Goals from './pages/Goals';
+import Guide from './pages/Guide';
 
 const ToastCtx = createContext<(m: string) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
@@ -83,6 +84,8 @@ function Shell() {
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
   const [more, setMore] = useState(false);
   const moreActive = [...NAV.filter(n => n.more), ...EXTRA].some(n => loc.pathname.startsWith(n.to));
+  // guia público: página limpa, sem o menu do app
+  if (loc.pathname.startsWith('/guia/')) return <main className="guide-page"><Routes><Route path="/guia/:gid" element={<Guide />} /></Routes></main>;
   return (
     <>
       <header className="topbar">
