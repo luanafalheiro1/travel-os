@@ -14,6 +14,7 @@ import Settings from './pages/Settings';
 import Mural from './pages/Mural';
 import Memories from './pages/Memories';
 import Flights from './pages/Flights';
+import Spend from './pages/Spend';
 
 const ToastCtx = createContext<(m: string) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
@@ -86,6 +87,7 @@ function Shell() {
           <Route path="/nos" element={<Mural />} />
           <Route path="/memorias" element={<Memories />} />
           <Route path="/passagens" element={<Flights />} />
+          <Route path="/gastei" element={<Spend />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>

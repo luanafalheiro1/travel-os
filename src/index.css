@@ -194,6 +194,8 @@ details summary { cursor: pointer; }
 b.warn, small.warn { color: var(--warn); } b.ok { color: var(--accent2); } .bad { color: var(--bad); }
 .fin-group { display: flex; flex-direction: column; gap: 4px; }
 .fin-gh { display: flex; align-items: center; gap: 8px; font-weight: 700; padding: 8px 4px 4px; border-bottom: 1px solid var(--line); }
+.fin-city { margin-left: 10px; padding-left: 10px; border-left: 3px solid var(--gold-soft, var(--line)); }
+.fin-ch { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; padding: 8px 4px 2px; color: var(--ink-2); }
 .fin-row { display: grid; grid-template-columns: 92px 1fr auto 34px; gap: 10px; align-items: center; padding: 8px 4px; border-bottom: 1px dashed var(--line); }
 .fin-row.previsto .fin-name b { font-weight: 600; }
 .fin-name { min-width: 0; display: flex; flex-direction: column; }
@@ -217,6 +219,13 @@ b.warn, small.warn { color: var(--warn); } b.ok { color: var(--accent2); } .bad 
 .fx-sum-row small { font-size: 12px; color: var(--muted); font-weight: 600; }
 .fx-sum-row b { font-size: 16px; }
 @media (max-width: 640px) { .fx-sum-row { grid-template-columns: 1fr 1fr; } }
+
+.spend { max-width: 520px; margin: 0 auto; }
+.spend-amt { display: grid; grid-template-columns: 80px 1fr; gap: 8px; }
+.spend-amt input { font-family: 'Bricolage Grotesque', sans-serif; font-size: 34px; font-weight: 800; }
+.spend-amt select { font-size: 22px; }
+.spend-done { max-width: 440px; margin: 40px auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.spend-done > svg { color: var(--accent2); }
 
 /* ---------- passagens ---------- */
 .fl-route { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }

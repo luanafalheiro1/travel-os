@@ -344,7 +344,21 @@ function patchV7(db: DB): DB {
   return { ...db, trips, patches: [...done, 'fin-v2-2026'] };
 }
 
-export function patchAll(db: DB): DB { return patchV7(patchV6(patchV5(patchV4(patchV3(patch2027(db)))))); }
+/** v8: cidade de cada passeio, para o Financeiro dividir os passeios por lugar. Não muda o que já tiver cidade. */
+const CITY_OF: Record<string, string> = {
+  'Casa de Anne Frank': 'Amsterdã', 'Museu Van Gogh': 'Amsterdã', 'Heineken Experience': 'Amsterdã', 'Passeio de barco pelos canais': 'Amsterdã',
+  'Belgian Beer World': 'Bruxelas', 'Museu do Chocolate (Bruxelas)': 'Bruxelas', 'Old Trafford': 'Manchester',
+  'Santiago Bernabéu': 'Madri', 'Warner Bros. Studio (Harry Potter)': 'Londres', 'Rio Sena': 'Paris', 'Ópera Garnier': 'Paris', 'Louvre': 'Paris',
+  'Passeio em Capri': 'Capri', 'Coliseu': 'Roma', 'Vaticano': 'Roma', 'Aula de culinária em Florença': 'Florença',
+};
+function patchV8(db: DB): DB {
+  const done = db.patches || [];
+  if (done.includes('fin-v3-cidades')) return db;
+  const trips = db.trips.map(t => !t.finance ? t : { ...t, finance: { ...t.finance, expenses: t.finance.expenses.map(x => x.city || !CITY_OF[x.name] ? x : { ...x, city: CITY_OF[x.name] }) } });
+  return { ...db, trips, patches: [...done, 'fin-v3-cidades'] };
+}
+
+export function patchAll(db: DB): DB { return patchV8(patchV7(patchV6(patchV5(patchV4(patchV3(patch2027(db))))))); }
 
 type X = [cat: Expense['cat'], name: string, value: number, currency: Expense['currency'], date?: string, note?: string];
 const ex = (status: Expense['status']) => ([cat, name, value, currency, date, note]: X): Expense => ({ id: uid(), cat, name, value, currency, date, note, status });

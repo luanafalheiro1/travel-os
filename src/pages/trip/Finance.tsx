@@ -77,6 +77,26 @@ export default function Finance({ t }: { t: Trip }) {
     return { c, bought, need, cet: avgCET(fin, c), open };
   }).filter(x => x.bought || x.need);
   const budgetPct = fin.budget ? Math.min(100, (total / fin.budget) * 100) : 0;
+  const Row = ({ r: { e, v, how } }: { r: { e: Expense; v: number; how: string } }) => (
+    <div className={cls('fin-row', e.status)}>
+      <button className={cls('st', e.status)} onClick={() => save(f => { const x = f.expenses.find(y => y.id === e.id); if (x) x.status = x.status === 'pago' ? 'previsto' : 'pago'; })}
+        aria-label={`${e.name}: ${e.status}. Tocar para trocar`}>{e.status === 'pago' ? <><Check size={13} />Pago</> : <><CircleDashed size={13} />Previsto</>}</button>
+      <div className="fin-name"><b>{e.name}</b><small className="muted">{[e.date && fmtDM(e.date), e.cat !== 'passeio' && e.city, e.via, e.note].filter(Boolean).join(' · ')}</small></div>
+      <div className="fin-val">
+        {e.currency !== 'BRL' && <span className="mono">{money(e.value, e.currency)}</span>}
+        <b>{reais(v)}</b>
+        {how && <small className="muted">{how}</small>}
+      </div>
+      <button className="icon-btn sm" aria-label={`Editar ${e.name}`} onClick={() => setEdit(e)}><Pencil size={14} /></button>
+    </div>
+  );
+  /** Passeios agrupados por cidade, na ordem em que as cidades aparecem na viagem. */
+  const order = [...new Set(t.days.map(d => d.city).filter(Boolean))];
+  const byCity = (rs: { e: Expense; v: number; how: string }[]) => {
+    const m = new Map<string, typeof rs>();
+    rs.forEach(r => { const k = r.e.city || 'Sem cidade'; m.set(k, [...(m.get(k) || []), r]); });
+    return [...m.entries()].sort((a, b) => { const ia = order.indexOf(a[0]), ib = order.indexOf(b[0]); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+  };
 
   return (
     <div className="stack">
@@ -140,19 +160,13 @@ export default function Finance({ t }: { t: Trip }) {
           return (
             <div key={c.id} className="fin-group">
               <div className="fin-gh"><span>{c.emoji} {c.label}</span><span className="sp" /><b>{reais(rs.reduce((s, r) => s + r.v, 0))}</b></div>
-              {rs.map(({ e, v, how }) => (
-                <div key={e.id} className={cls('fin-row', e.status)}>
-                  <button className={cls('st', e.status)} onClick={() => save(f => { const x = f.expenses.find(y => y.id === e.id); if (x) x.status = x.status === 'pago' ? 'previsto' : 'pago'; })}
-                    aria-label={`${e.name}: ${e.status}. Tocar para trocar`}>{e.status === 'pago' ? <><Check size={13} />Pago</> : <><CircleDashed size={13} />Previsto</>}</button>
-                  <div className="fin-name"><b>{e.name}</b><small className="muted">{[e.date && fmtDM(e.date), e.note].filter(Boolean).join(' · ')}</small></div>
-                  <div className="fin-val">
-                    {e.currency !== 'BRL' && <span className="mono">{money(e.value, e.currency)}</span>}
-                    <b>{reais(v)}</b>
-                    {how && <small className="muted">{how}</small>}
-                  </div>
-                  <button className="icon-btn sm" aria-label={`Editar ${e.name}`} onClick={() => setEdit(e)}><Pencil size={14} /></button>
-                </div>
-              ))}
+              {c.id === 'passeio'
+                ? byCity(rs).map(([city, list]) => (
+                  <div key={city} className="fin-city">
+                    <div className="fin-ch"><span>📍 {city}</span><span className="sp" /><b>{reais(list.reduce((s, r) => s + r.v, 0))}</b></div>
+                    {list.map(r => <Row key={r.e.id} r={r} />)}
+                  </div>))
+                : rs.map(r => <Row key={r.e.id} r={r} />)}
             </div>
           );
         })}
@@ -237,14 +251,14 @@ function BuyForm({ onSave }: { onSave: (b: FxBuy) => void }) {
 function ExpenseForm({ e, t, onClose, save }: { e: Expense | null; t: Trip; onClose: () => void; save: (fn: (f: Fin) => void) => void }) {
   const [f, setF] = useState({
     name: e?.name || '', cat: e?.cat || 'passeio' as ExpenseCat, value: e ? String(e.value).replace('.', ',') : '', currency: (e?.currency || 'EUR') as Cur,
-    date: e?.date || '', status: e?.status || 'previsto' as Expense['status'], brl: e?.brl ? String(e.brl).replace('.', ',') : '', note: e?.note || '',
+    date: e?.date || '', status: e?.status || 'previsto' as Expense['status'], brl: e?.brl ? String(e.brl).replace('.', ',') : '', note: e?.note || '', city: e?.city || '', via: e?.via || '',
   });
   const v = num(f.value);
   return (
     <div className="modal-wrap" onClick={onClose}>
       <form className="modal card" onClick={x => x.stopPropagation()} onSubmit={x => {
         x.preventDefault(); if (!f.name.trim() || !(v > 0)) return;
-        const data: Expense = { id: e?.id || uid(), name: f.name.trim(), cat: f.cat, value: v, currency: f.currency, date: f.date || undefined, status: f.status, brl: f.currency !== 'BRL' && num(f.brl) > 0 ? num(f.brl) : undefined, note: f.note || undefined, purchaseId: e?.purchaseId };
+        const data: Expense = { id: e?.id || uid(), name: f.name.trim(), cat: f.cat, value: v, currency: f.currency, date: f.date || undefined, status: f.status, brl: f.currency !== 'BRL' && num(f.brl) > 0 ? num(f.brl) : undefined, note: f.note || undefined, purchaseId: e?.purchaseId, city: f.city.trim() || undefined, via: f.via || undefined };
         save(fin => { const k = fin.expenses.findIndex(y => y.id === data.id); if (k >= 0) fin.expenses[k] = data; else fin.expenses.push(data); });
         onClose();
       }}>
@@ -258,6 +272,12 @@ function ExpenseForm({ e, t, onClose, save }: { e: Expense | null; t: Trip; onCl
           <label className="f">Situação<div className="seg"><button type="button" className={f.status === 'pago' ? 'on' : ''} onClick={() => setF({ ...f, status: 'pago' })}>Pago</button><button type="button" className={f.status === 'previsto' ? 'on' : ''} onClick={() => setF({ ...f, status: 'previsto' })}>Previsto</button></div></label>
         </div>
         {f.currency !== 'BRL' && <label className="f">Quanto saiu em reais (opcional, se pagaram no cartão)<input inputMode="decimal" value={f.brl} onChange={x => setF({ ...f, brl: x.target.value })} placeholder="Deixe vazio para usar o CET ou o câmbio do dia" /></label>}
+        <div className="grid2">
+          <label className="f">Cidade<input list="fin-cities" value={f.city} onChange={x => setF({ ...f, city: x.target.value })} maxLength={60} placeholder="Ex.: Amsterdã" /></label>
+          <label className="f">Pago com<input list="fin-via" value={f.via} onChange={x => setF({ ...f, via: x.target.value })} maxLength={40} placeholder="Wise, Revolut, dinheiro…" /></label>
+        </div>
+        <datalist id="fin-cities">{[...new Set(t.days.map(d => d.city).filter(Boolean))].map(c => <option key={c} value={c} />)}</datalist>
+        <datalist id="fin-via">{['Wise', 'Revolut', 'Dinheiro', 'Cartão de crédito'].map(c => <option key={c} value={c} />)}</datalist>
         <label className="f">Observação<input value={f.note} onChange={x => setF({ ...f, note: x.target.value })} maxLength={200} placeholder={`Ex.: para 2 pessoas, pago no ${t.stays[0]?.name || 'hotel'}`} /></label>
         <div className="row">
           {e && <button type="button" className="btn danger btn-sm" onClick={() => { save(fin => { fin.expenses = fin.expenses.filter(y => y.id !== e.id); }); onClose(); }}><Trash2 size={14} />Excluir</button>}

@@ -178,7 +178,7 @@ function toFinance(t: Trip, p: Purchase, x: PricePoint) {
   updateTrip(t.id, tr => {
     tr.finance = tr.finance || { expenses: [], fx: [] };
     const ex = tr.finance.expenses.find(e => e.purchaseId === p.id) || tr.finance.expenses.find(e => e.status === 'previsto' && norm(e.name) === norm(p.name));
-    const data = { cat: p.kind === 'passeio' ? 'passeio' as const : 'transporte' as const, name: p.name, value: x.value, currency: x.currency, date: p.date, status: 'pago' as const, purchaseId: p.id };
+    const data = { cat: p.kind === 'passeio' ? 'passeio' as const : 'transporte' as const, name: p.name, value: x.value, currency: x.currency, date: p.date, status: 'pago' as const, purchaseId: p.id, city: p.city };
     if (ex) Object.assign(ex, data, { brl: undefined, note: x.site ? 'Comprado no ' + x.site : ex.note });
     else tr.finance.expenses.push({ id: uid(), ...data, note: x.site ? 'Comprado no ' + x.site : undefined });
   });

@@ -149,6 +149,10 @@ export interface Expense {
   brl?: number;
   note?: string;
   purchaseId?: string;
+  /** cidade (usada para dividir os passeios por lugar) */
+  city?: string;
+  /** de onde saiu o dinheiro: Wise, Revolut, dinheiro... */
+  via?: string;
 }
 export interface FxBuy { id: string; date: string; brl: number; amount: number; currency: Currency; where?: string }
 export interface Finance { expenses: Expense[]; fx: FxBuy[]; budget?: number }
