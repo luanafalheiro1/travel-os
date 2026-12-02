@@ -64,6 +64,9 @@ export async function photoURL(id: string): Promise<string | null> {
   urlCache.set(id, u);
   return u;
 }
+export async function saveDocBlob(id: string, blob: Blob) { await idbSet('doc:' + id, blob); }
+export async function docURL(id: string): Promise<string | null> { const b = await idbGet<Blob>('doc:' + id); return b ? URL.createObjectURL(b) : null; }
+export async function deleteDocBlob(id: string) { await idbDel('doc:' + id); }
 export async function deletePhotoBlob(id: string) { await idbDel('photo:' + id); urlCache.delete(id); }
 
 export async function shrinkImage(file: File, max = 1800): Promise<Blob> {

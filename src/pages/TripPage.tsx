@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, BedDouble, CalendarDays, CheckCircle2, CircleDashed, ClipboardList, Copy, Lightbulb, Map as MapIcon, NotebookPen, Pencil, Plane, Route, Ticket, Users, X } from 'lucide-react';
+import { FileText, ImagePlus, ArrowLeft, BedDouble, CalendarDays, CheckCircle2, CircleDashed, ClipboardList, Copy, Lightbulb, Map as MapIcon, NotebookPen, Pencil, Plane, Route, Ticket, Users, X } from 'lucide-react';
 import { update, updateTrip, useDB } from '../lib/store';
 import { useMaps } from '../lib/gmaps';
 import { cityInfo, flag } from '../data/cities';
 import { diffDays, fmtDM, fmtRange, fmtShort, gmPlace, today } from '../lib/util';
 import { STATUSES, type Status, type Trip } from '../types';
 import { GPhoto, LiveTimes } from '../components/bits';
+import { CoverImg, CoverPicker, LiveCountdown } from '../components/trip-ui';
+import Documents from './trip/Documents';
 import Itinerary, { dayRouteLinks } from './trip/Itinerary';
 import { Bookings, Checklist, ConfirmDelete, Journal, TripCalendar, TripMap, Tips } from './trip/Tabs';
 import { STATUS_COLOR, nightsCovered, tripCountries } from './Home';
@@ -21,6 +23,7 @@ const TABS = [
   { id: 'reservas', label: 'Reservas', icon: Ticket },
   { id: 'checklist', label: 'Checklist', icon: CheckCircle2 },
   { id: 'diario', label: 'Diário e fotos', icon: NotebookPen },
+  { id: 'documentos', label: 'Documentos', icon: FileText },
   { id: 'dicas', label: 'Dicas', icon: Lightbulb },
 ];
 
@@ -29,6 +32,7 @@ export default function TripPage() {
   const db = useDB();
   const t = db.trips.find(x => x.id === id);
   const [edit, setEdit] = useState(false);
+  const [cover, setCover] = useState(false);
   if (!t) return <div className="stack"><h1>Viagem não encontrada</h1><Link to="/viagens">Ver todas as viagens</Link></div>;
   const td = today();
   const live = t.start <= td && td <= t.end;
@@ -36,7 +40,7 @@ export default function TripPage() {
   return (
     <div className="stack-lg">
       <section className="trip-hero">
-        <GPhoto q={t.coverQuery || cityInfo(t.cities[0])?.q || t.name} className="trip-hero-img" width={1600} />
+        <CoverImg cover={t.cover} q={t.coverQuery || cityInfo(t.cities[0])?.q || t.name} className="trip-hero-img" width={1600} />
         <div className="trip-hero-shade" />
         <div className="trip-hero-in">
           <Link to="/viagens" className="back"><ArrowLeft size={16} />Viagens</Link>
@@ -47,8 +51,9 @@ export default function TripPage() {
             <p className="trip-hero-cities">{t.cities.join(' · ')}</p>
           </div>
           <div className="trip-hero-side">
-            {live ? <span className="pill-glass">Viagem em andamento</span> : n > 0 ? <span className="pill-glass"><b>{n}</b> dias para embarcar</span> : null}
-            <button className="pill-glass btn-glass" onClick={() => setEdit(true)}><Pencil size={14} />Editar</button>
+            {live ? <span className="pill-glass">Viagem em andamento</span> : n > 0 ? <div className="pill-glass cd-glass"><LiveCountdown t={t} /></div> : null}
+            <div className="row"><button className="pill-glass btn-glass" onClick={() => setCover(true)}><ImagePlus size={14} />Capa</button>
+            <button className="pill-glass btn-glass" onClick={() => setEdit(true)}><Pencil size={14} />Editar</button></div>
           </div>
         </div>
       </section>
@@ -65,7 +70,10 @@ export default function TripPage() {
       {tab === 'checklist' && <Checklist t={t} />}
       {tab === 'diario' && <Journal t={t} />}
       {tab === 'dicas' && <Tips t={t} />}
+      {tab === 'documentos' && <Documents t={t} />}
       {edit && <EditTrip t={t} onClose={() => setEdit(false)} />}
+      {cover && <CoverPicker trip={t} title={`Capa da ${t.name}`} q={t.coverQuery || cityInfo(t.cities[0])?.q || t.name} current={t.cover}
+        onPick={c => updateTrip(t.id, tr => { if (c) tr.cover = c; else delete tr.cover; })} onClose={() => setCover(false)} />}
     </div>
   );
 }

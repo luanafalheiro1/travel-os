@@ -99,6 +99,8 @@ export interface Trip {
   /** lugares guardados para a viagem, ainda sem dia */
   ideas?: Item[];
   planNote?: string;
+  cover?: Cover;
+  cityCovers?: Record<string, Cover>;
 }
 
 export interface SavedPlace extends PlaceRef {
@@ -113,7 +115,14 @@ export interface SavedPlace extends PlaceRef {
 
 export interface Photo { id: string; trip: string; day: string; caption: string; ts: number }
 
-export interface Settings { mapsKey: string; mapId: string; homeCity: string; homeTz: string }
+export interface Settings { mapsKey: string; mapId: string; homeCity: string; homeTz: string; theme?: 'auto' | 'light' | 'dark'; spaceName?: string; people?: [string, string] }
+
+/** Capa escolhida: foto do aparelho ou foto do Google de um lugar. */
+export type Cover = { kind: 'local'; id: string } | { kind: 'google'; q: string; idx: number };
+
+export interface Doc { id: string; trip: string; title: string; kind: string; person?: string; name: string; type: string; size: number; ts: number }
+export interface Message { id: string; author: string; text: string; ts: number; done?: boolean }
+export interface Note { id: string; title: string; body: string; author: string; ts: number }
 
 export interface DB {
   version: 1;
@@ -124,5 +133,8 @@ export interface DB {
   /** cidades localizadas pelo Google ao criar viagens */
   /** atualizações de dados já aplicadas neste aparelho */
   patches?: string[];
+  docs?: Doc[];
+  board?: Message[];
+  notes?: Note[];
   customCities?: Record<string, { lat: number; lng: number; tz: string; country: string; q: string }>;
 }

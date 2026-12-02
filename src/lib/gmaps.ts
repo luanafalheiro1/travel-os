@@ -185,6 +185,20 @@ export function photoFor(q: string, width = 1200): Promise<string | null> {
   return p;
 }
 
+/** Várias fotos de um lugar (para escolher a capa). */
+const multiCache = new Map<string, string[]>();
+export async function photosFor(q: string, n = 10, width = 1200): Promise<string[]> {
+  const k = q + '|' + width;
+  if (multiCache.has(k)) return multiCache.get(k)!;
+  try {
+    const { Place } = await placesLib();
+    const { places } = await limit(() => Place.searchByText({ textQuery: q, fields: ['id', 'photos'], maxResultCount: 1 }));
+    const out = (places[0]?.photos || []).slice(0, n).map(ph => ph.getURI({ maxWidth: width }));
+    multiCache.set(k, out);
+    return out;
+  } catch { return []; }
+}
+
 /** Localiza um lugar pelo texto e devolve os dados para guardar. */
 export async function locate(q: string, bias?: Geo): Promise<PlaceRef | null> {
   const r = await searchText(q, { bias, max: 1 });

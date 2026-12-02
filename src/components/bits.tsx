@@ -27,7 +27,7 @@ export function GPhoto({ q, className, children, width = 1200, alt = '' }: { q?:
   }, [q, status, width]);
   return (
     <div className={cls('gphoto', className)} style={{ background: grad(q || 'x') }}>
-      {src && !failed && <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} referrerPolicy="no-referrer" />}
+      {src && !failed && <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />}
       {children}
     </div>
   );

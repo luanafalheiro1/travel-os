@@ -38,7 +38,7 @@ export function PlaceSearch({ bias, onPick, placeholder = 'Buscar lugar no Googl
           {res.length === 0 && <p className="muted small" style={{ padding: 10 }}>Nada encontrado para “{q}”.</p>}
           {res.map(p => (
             <button key={p.placeId} className="pres" onClick={() => { onPick(p); setRes(null); setQ(''); }}>
-              {p.photo ? <img src={p.photo} alt="" referrerPolicy="no-referrer" /> : <span className="pres-ph"><MapPin size={18} /></span>}
+              {p.photo ? <img src={p.photo} alt="" /> : <span className="pres-ph"><MapPin size={18} /></span>}
               <span className="pres-t"><b>{p.name}</b><small>{p.address}</small></span>
               <Plus size={18} />
             </button>
@@ -51,7 +51,7 @@ export function PlaceSearch({ bias, onPick, placeholder = 'Buscar lugar no Googl
 }
 
 /* ---------- salvar na biblioteca / adicionar a uma viagem ---------- */
-export function savePlace(p: FoundPlace | SavedPlace | Item, list = 'Salvos no TravelPeLu') {
+export function savePlace(p: FoundPlace | SavedPlace | Item, list = 'Salvos no Travel OS') {
   const db = getDB();
   const dup = db.places.find(x => (p.placeId && x.placeId === p.placeId) || norm(x.name) === norm(p.name));
   if (dup) return false;
@@ -153,7 +153,7 @@ export function PlaceDrawer({ place, onClose, actions, onLocated, toast }: {
     <div className="drawer-wrap" onClick={onClose}>
       <aside className="drawer" onClick={e => e.stopPropagation()} role="dialog" aria-label={place.name}>
         <div className="drawer-photo">
-          {d?.photo ? <img src={d.photo} alt="" referrerPolicy="no-referrer" /> : <div className="drawer-ph">{busy ? <Loader2 className="spin" /> : <MapPin />}</div>}
+          {d?.photo ? <img src={d.photo} alt="" /> : <div className="drawer-ph">{busy ? <Loader2 className="spin" /> : <MapPin />}</div>}
           <button className="icon-btn drawer-x" onClick={onClose} aria-label="Fechar"><X size={18} /></button>
         </div>
         <div className="drawer-body">
@@ -203,7 +203,7 @@ export function SuggestionRow({ p, toast }: { p: FoundPlace; toast: (m: string) 
   return (
     <div className="sugg">
       <div className="sugg-main">
-        {p.photo ? <img src={p.photo} alt="" referrerPolicy="no-referrer" /> : <span className="pres-ph"><MapPin size={18} /></span>}
+        {p.photo ? <img src={p.photo} alt="" /> : <span className="pres-ph"><MapPin size={18} /></span>}
         <div className="sugg-t">
           <b>{p.name}</b>
           <span className="row small muted"><Rating v={p.rating} n={p.ratings} />{p.type && <span>{p.type}</span>}</span>

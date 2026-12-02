@@ -74,7 +74,7 @@ export default function Explore() {
             {busy && <p className="row muted"><Loader2 className="spin" size={16} />Buscando em {cur?.label}…</p>}
             {err && <p className="err">{err}</p>}
             {res && !busy && <div className="idea-grid">{res.map(p => (
-              <div key={p.placeId} className="idea-wrap">{known.has(p.placeId || '') || known.has(norm(p.name)) ? <span className="known">Já está com você</span> : null}<IdeaCard p={p} toast={toast} /></div>
+              <div key={p.placeId} className="idea-wrap">{known.has(p.placeId || '') || known.has(norm(p.name)) ? <span className="known">Já está com você</span> : null}<IdeaCard p={p} toast={toast} trip={trips.find(t => t.id === tripId) || trips.find(t => !isDone(t))} /></div>
             ))}</div>}
             {res && !res.length && !busy && <p className="muted">Nada encontrado nessa categoria por perto.</p>}
           </div>

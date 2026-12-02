@@ -26,7 +26,7 @@ export default function Settings() {
 
       <section className="card pad stack">
         <h2 className="row"><KeyRound size={20} />Google Maps</h2>
-        <p className="muted">A chave fica salva só neste navegador. Cada aparelho (seu celular, o do seu noivo) precisa colar a chave uma vez.</p>
+        <p className="muted">A chave fica salva só neste navegador. Cada aparelho (o seu e o do Pedro) precisa colar a chave uma vez.</p>
         <form className="stack-sm" onSubmit={e => { e.preventDefault(); update(d => { d.settings.mapsKey = key.trim(); d.settings.mapId = mid.trim(); }); toast('Chave salva. Carregando o Google Maps…'); if (db.settings.mapsKey && db.settings.mapsKey !== key.trim()) setTimeout(() => location.reload(), 600); }}>
           <label className="f">Chave da API (Maps JavaScript API + Places API New)
             <span className="row"><input id="cfg-key" type={show ? 'text' : 'password'} value={key} onChange={e => setKey(e.target.value)} placeholder="AIza…" autoComplete="off" spellCheck={false} />
@@ -47,9 +47,21 @@ export default function Settings() {
             <li>Restrinja a chave a <b>Referenciadores HTTP</b> e adicione <code>{origin}*</code>.</li>
             <li>Em <i>Restrições de API</i>, deixe só as duas APIs acima.</li>
             <li>Crie um alerta de orçamento em <i>Faturamento → Orçamentos e alertas</i>.</li>
+            <li>No fim do teste grátis de 90 dias, clique em <b>Fazer upgrade</b> no Google Cloud, senão o mapa para de funcionar.</li>
           </ol>
           <p className="muted small">O que gasta cota: abrir mapas, buscar lugares, ver fotos e sugestões. As localizações encontradas ficam guardadas para não repetir buscas.</p>
         </details>
+      </section>
+
+      <section className="card pad stack">
+        <h2>Nosso espaço</h2>
+        <div className="grid2">
+          <label className="f">Nome do nosso espaço<input id="cfg-space" defaultValue={db.settings.spaceName || 'PeLu pelo Mundo'} maxLength={40} onBlur={e => update(d => { d.settings.spaceName = e.target.value.trim() || 'PeLu pelo Mundo'; })} /></label>
+          <label className="f">Aparência<select id="cfg-theme" value={db.settings.theme || 'auto'} onChange={e => update(d => { d.settings.theme = e.target.value as any; })}>
+            <option value="auto">Igual ao aparelho</option><option value="light">Modo normal</option><option value="dark">Modo noturno</option></select></label>
+          <label className="f">Viajante 1<input id="cfg-p1" defaultValue={(db.settings.people || ['Luana', 'Pedro'])[0]} maxLength={20} onBlur={e => update(d => { const p = d.settings.people || ['Luana', 'Pedro']; d.settings.people = [e.target.value.trim() || 'Luana', p[1]]; })} /></label>
+          <label className="f">Viajante 2<input id="cfg-p2" defaultValue={(db.settings.people || ['Luana', 'Pedro'])[1]} maxLength={20} onBlur={e => update(d => { const p = d.settings.people || ['Luana', 'Pedro']; d.settings.people = [p[0], e.target.value.trim() || 'Pedro']; })} /></label>
+        </div>
       </section>
 
       <section className="card pad stack">

@@ -4,11 +4,13 @@ import { ArrowRight, BedDouble, CheckCircle2, ChevronRight, CircleDashed, Compas
 import { useDB } from '../lib/store';
 import { EXPLORE_TYPES, searchNearby, useMaps, type FoundPlace } from '../lib/gmaps';
 import { cityInfo, flag } from '../data/cities';
-import { GPhoto, LiveTimes, MonthCalendar, type CalMark, longDate } from '../components/bits';
+import { MonthCalendar, type CalMark, longDate } from '../components/bits';
+import { CityTile, CoverButton, CoverImg, CoverPicker, LiveCountdown, departure } from '../components/trip-ui';
+import { updateTrip } from '../lib/store';
 import GMap, { type MapMarker } from '../components/GMap';
 import { SuggestionRow } from '../components/places';
 import { useToast } from '../App';
-import { addDays, diffDays, fmtRange, norm, toMin, today } from '../lib/util';
+import { addDays, diffDays, distKm, fmtDM, fmtKm, fmtRange, norm, toMin, today } from '../lib/util';
 import type { Trip } from '../types';
 
 export const TRIP_COLORS = ['#4F46E5', '#0EA5E9', '#16A34A', '#F59E0B', '#EC4899', '#7C3AED', '#0F766E'];
@@ -23,46 +25,56 @@ export function nightsCovered(t: Trip) {
 export function tripCountries(t: Trip) { return [...new Set(t.cities.map(c => cityInfo(c)?.country).filter(Boolean) as string[])]; }
 export const isDone = (t: Trip) => t.status === 'Concluída' || t.status === 'Arquivada';
 
-function Countdown({ t }: { t: Trip }) {
-  const n = diffDays(today(), t.start);
-  return <div className="countdown"><b>{n}</b><span>{n === 1 ? 'dia para' : 'dias para'}<br />embarcar</span></div>;
+export const CITY_CODE: Record<string, string> = { 'Rio': 'RIO', 'Londres': 'LON', 'Amsterdã': 'AMS', 'Bruxelas': 'BRU', 'Bruges': 'BRG', 'Milão': 'MIL', 'Lago di Como': 'COM', 'Lugano': 'LUG', 'Veneza': 'VCE', 'St. Moritz': 'SMV', 'Manchester': 'MAN', 'Edimburgo': 'EDI', 'Oxford': 'OXF', 'Madri': 'MAD', 'Paris': 'PAR', 'Roma': 'ROM', 'Costa Amalfitana': 'AMA' };
+export const code = (c: string) => CITY_CODE[c] || norm(c).replace(/ /g, '').slice(0, 3).toUpperCase();
+export const BEAD = ['#c2577a', '#4f8a6b', '#d9a441', '#5b7fc4', '#9a6fb0', '#e07a5f', '#3d8f8a'];
+
+/** Cidades na ordem da viagem, com as datas em que aparecem no roteiro. */
+export function cityRuns(t: Trip) {
+  const out: { city: string; from: string; to: string }[] = [];
+  t.days.filter(d => d.city && d.city !== 'Rio').forEach(d => {
+    const last = out[out.length - 1];
+    if (last && last.city === d.city) last.to = d.date; else out.push({ city: d.city, from: d.date, to: d.date });
+  });
+  return out;
 }
 
 function Hero({ t }: { t: Trip }) {
   const nav = useNavigate();
   const td = today();
   const live = t.start <= td && td <= t.end;
-  const [i, setI] = useState(0);
-  const shots = [t.coverQuery, ...t.cities.map(c => cityInfo(c)?.q || c)].filter(Boolean) as string[];
-  useEffect(() => { const x = setInterval(() => setI(v => (v + 1) % shots.length), 6000); return () => clearInterval(x); }, [shots.length]);
+  const [pick, setPick] = useState<null | { city?: string }>(null);
   const nights = nightsCovered(t);
   const legsBooked = t.legs.filter(l => l.booked).length;
   const acts = t.days.reduce((a, d) => a + d.items.length, 0);
   const todayDay = t.days.find(d => d.date === td);
   const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
   const nextItem = todayDay?.items.filter(x => x.time && !x.done && (toMin(x.time)! >= nowMin - 30)).sort((a, b) => a.time!.localeCompare(b.time!))[0];
+  const runs = cityRuns(t);
+  const dep = departure(t);
+  const firstCity = runs[0]?.city || t.cities[0];
   return (
-    <section className="card hero">
-      <div className="hero-media">
-        <GPhoto q={shots[i]} className="hero-photo" alt={shots[i]} />
-        <div className="hero-dots">{shots.map((_, k) => <button key={k} className={k === i ? 'on' : ''} onClick={() => setI(k)} aria-label={`Foto ${k + 1}`} />)}</div>
-        <span className="hero-cap">{shots[i]}</span>
-      </div>
-      <div className="hero-body">
-        <span className="eyebrow">{live ? 'Viagem em andamento' : 'Próxima viagem'}</span>
+    <section className="pass">
+      <CoverImg cover={t.cover} q={t.coverQuery || cityInfo(firstCity)?.q || t.name} className="pass-photo" width={1400}>
+        <CoverButton onClick={() => setPick({})} />
+      </CoverImg>
+      <div className="pass-info">
+        <span className="eyebrow">{live ? 'Viagem em andamento' : `Próximo embarque · ${fmtDM(t.start)}/${t.start.slice(0, 4)}`}</span>
         <h1>{t.name}</h1>
-        <p className="row muted"><MapPin size={16} />{t.cities.join(' · ')}</p>
-        <p className="muted">{fmtRange(t.start, t.end)} · {diffDays(t.start, t.end) + 1} dias</p>
-        {!live && <Countdown t={t} />}
+        <div className="pass-route"><span>{code(t.days.find(d => d.date === t.start)?.city || 'Rio')}</span><i aria-hidden="true" /><Plane size={18} /><i aria-hidden="true" /><span>{code(firstCity)}</span></div>
+        {dep.label && <small className="mono muted">{dep.label}</small>}
+        {!live && <LiveCountdown t={t} big />}
         {live && todayDay && (
           <div className="today-box">
             <b>Hoje · {longDate(td)}{todayDay.city ? ' · ' + todayDay.city : ''}</b>
             {nextItem ? <span>Próxima: <b>{nextItem.time} {nextItem.name}</b></span> : <span>{todayDay.items.length} lugares no roteiro de hoje</span>}
           </div>
         )}
-        <LiveTimes cities={t.cities} />
+        <div className="beads" aria-label={'Cidades: ' + runs.map(r => r.city).join(', ')}>
+          {runs.map((r, i) => <span key={r.city + r.from} className="bead" style={{ background: BEAD[i % BEAD.length] }} title={r.city}>{code(r.city)[0]}</span>)}
+        </div>
         <div className="kv-status">
-          <span className="row"><Plane size={16} />Passagens</span>{legsBooked ? <span className="tag ok"><CheckCircle2 size={14} />{legsBooked} {legsBooked === 1 ? 'reservada' : 'reservadas'}</span> : <span className="tag warn"><CircleDashed size={14} />Pendente</span>}
+          <span className="row"><Plane size={16} />Passagens</span>{legsBooked ? <span className="tag ok"><CheckCircle2 size={14} />{legsBooked} {legsBooked === 1 ? 'comprada' : 'compradas'}</span> : <span className="tag warn"><CircleDashed size={14} />Pendente</span>}
           <span className="row"><BedDouble size={16} />Hospedagem</span>{nights.covered >= nights.total && nights.total ? <span className="tag ok"><CheckCircle2 size={14} />Todas as noites</span> : <span className="tag warn"><CircleDashed size={14} />{nights.total - nights.covered} de {nights.total} noites sem reserva</span>}
           <span className="row"><Ticket size={16} />Roteiro</span>{acts ? <span className="tag ok"><CheckCircle2 size={14} />{acts} lugares</span> : <Link className="tag link" to={`/viagem/${t.id}/roteiro`}><Sparkles size={14} />Começar a planejar</Link>}
         </div>
@@ -71,6 +83,14 @@ function Hero({ t }: { t: Trip }) {
           <Link className="btn" to={`/explorar?trip=${t.id}`}><Compass size={16} />Ideias de lugares</Link>
         </div>
       </div>
+      <div className="city-strip">
+        {runs.map(r => <CityTile key={r.city + r.from} trip={t} city={r.city} dates={r.from === r.to ? fmtDM(r.from) : `${fmtDM(r.from)} a ${fmtDM(r.to)}`} onCover={() => setPick({ city: r.city })} />)}
+      </div>
+      {pick && <CoverPicker trip={t} title={pick.city ? `Capa de ${pick.city}` : `Capa da ${t.name}`}
+        q={pick.city ? (cityInfo(pick.city)?.q || pick.city) : (t.coverQuery || cityInfo(firstCity)?.q || t.name)}
+        current={pick.city ? t.cityCovers?.[pick.city] : t.cover}
+        onPick={c => updateTrip(t.id, tr => { if (pick.city) { tr.cityCovers = { ...(tr.cityCovers || {}) }; if (c) tr.cityCovers[pick.city] = c; else delete tr.cityCovers[pick.city]; } else { if (c) tr.cover = c; else delete tr.cover; } })}
+        onClose={() => setPick(null)} />}
     </section>
   );
 }
@@ -106,20 +126,30 @@ function Ideas({ t }: { t: Trip }) {
       {status !== 'ready' && <p className="muted">Conecte o Google Maps em <Link to="/config">Configurações</Link> para receber sugestões com fotos e avaliações reais.</p>}
       {busy && <p className="row muted"><Loader2 className="spin" size={16} />Buscando lugares populares em {city}…</p>}
       {res && res.length === 0 && !busy && <p className="muted">Nenhuma sugestão nova nesta categoria.</p>}
-      {res && res.length > 0 && <div className="idea-grid">{res.slice(0, 9).map(p => <IdeaCard key={p.placeId} p={p} toast={toast} />)}</div>}
+      {res && res.length > 0 && <div className="idea-grid">{res.slice(0, 9).map(p => <IdeaCard key={p.placeId} p={p} toast={toast} trip={t} />)}</div>}
     </section>
   );
 }
 
-export function IdeaCard({ p, toast }: { p: FoundPlace; toast: (m: string) => void }) {
+/** Lugar do roteiro mais perto de um ponto (para dizer "a 800 m do Borough Market"). */
+export function nearestPlanned(t: Trip | undefined, g?: { lat: number; lng: number }) {
+  if (!t || !g) return null;
+  let best: { name: string; date: string; km: number } | null = null;
+  t.days.forEach(d => d.items.forEach(i => { const c = i.geo || i.approx; if (!c || i.category === 'transporte') return; const km = distKm(g, c); if (km > 0.02 && (!best || km < best.km)) best = { name: i.name, date: d.date, km }; }));
+  return best as { name: string; date: string; km: number } | null;
+}
+
+export function IdeaCard({ p, toast, trip }: { p: FoundPlace; toast: (m: string) => void; trip?: Trip }) {
   const [open, setOpen] = useState(false);
+  const near = nearestPlanned(trip, p.geo);
   return (
     <div className="idea">
-      <div className="idea-img">{p.photo ? <img src={p.photo} alt="" referrerPolicy="no-referrer" loading="lazy" /> : <MapPin />}
+      <div className="idea-img">{p.photo ? <img src={p.photo} alt="" loading="lazy" /> : <MapPin />}
         {p.rating != null && <span className="idea-rate">★ {p.rating.toFixed(1)}</span>}
       </div>
       {!open ? (
         <div className="idea-b"><b>{p.name}</b><small className="muted">{p.type}{p.ratings ? ` · ${p.ratings.toLocaleString('pt-BR')} avaliações` : ''}</small>
+          {near && near.km < 5 && <small className="near">📍 {fmtKm(near.km)} de {near.name} ({fmtDM(near.date)})</small>}
           <button className="btn btn-sm" onClick={() => setOpen(true)}>Adicionar ou salvar</button></div>
       ) : <div className="idea-b"><SuggestionRow p={p} toast={toast} /></div>}
     </div>
@@ -203,9 +233,9 @@ export default function Home() {
 export function TripCard({ t }: { t: Trip }) {
   return (
     <Link to={`/viagem/${t.id}`} className="card trip-card">
-      <GPhoto q={t.coverQuery || cityInfo(t.cities[0])?.q || t.cities[0] || t.name} className="trip-card-img" width={800}>
+      <CoverImg cover={t.cover} q={t.coverQuery || cityInfo(t.cities[0])?.q || t.cities[0] || t.name} className="trip-card-img" width={800}>
         <span className="status-pill" style={{ background: STATUS_COLOR[t.status] }}>{t.status}</span>
-      </GPhoto>
+      </CoverImg>
       <div className="trip-card-b">
         <b>{t.name}</b>
         <small className="muted">{t.cities.slice(0, 5).join(' · ')}{t.cities.length > 5 ? ` +${t.cities.length - 5}` : ''}</small>
