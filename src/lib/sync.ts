@@ -8,8 +8,8 @@ import type { DB, Expense, Trip } from '../types';
    (uma viagem, um gasto, um recado, uma foto...) vira uma linha em space_data. Quando algo muda
    aqui, só as linhas alteradas sobem; quando o outro celular muda algo, chega pelo realtime. */
 
-export const SUPABASE_URL = '';
-export const SUPABASE_KEY = '';
+export const SUPABASE_URL = 'https://qcwylxspvbrqugempzdj.supabase.co';
+export const SUPABASE_KEY = 'sb_publishable_drHhbPSB6QfnmdJ460l7eA_uVI3Pc8E';
 export const syncConfigured = () => !!(SUPABASE_URL && SUPABASE_KEY);
 
 let sb: SupabaseClient | null = null;
