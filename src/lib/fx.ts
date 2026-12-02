@@ -13,7 +13,7 @@ let inflight: Promise<Fx | null> | null = null;
 
 async function fetchFx(): Promise<Fx | null> {
   try {
-    const r = await fetch('https://api.frankfurter.app/latest?from=EUR&to=BRL,GBP,CHF,USD');
+    const r = await fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=BRL,GBP,CHF,USD');
     if (!r.ok) throw new Error();
     const j = await r.json();
     const R = j.rates;
@@ -54,7 +54,7 @@ export async function rateOn(date: string, c: Cur): Promise<number | null> {
   if (c === 'BRL') return 1;
   const k = date + c; if (hist[k]) return hist[k];
   try {
-    const r = await fetch(`https://api.frankfurter.app/${date}?from=${c}&to=BRL`);
+    const r = await fetch(`https://api.frankfurter.dev/v1/${date}?base=${c}&symbols=BRL`);
     if (!r.ok) return null;
     const j = await r.json(); const v = j.rates?.BRL; if (!v) return null;
     hist[k] = v; try { localStorage.setItem(HKEY, JSON.stringify(hist)); } catch { /* cheio */ }

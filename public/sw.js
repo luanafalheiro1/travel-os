@@ -2,7 +2,7 @@
 // Mapas e fotos do Google continuam precisando de conexão.
 const C = 'travelos-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png'];
-const SWR = ['fonts.googleapis.com', 'fonts.gstatic.com', 'api.open-meteo.com', 'api.frankfurter.app', 'open.er-api.com'];
+const SWR = ['fonts.googleapis.com', 'fonts.gstatic.com', 'api.open-meteo.com', 'api.frankfurter.app', 'api.frankfurter.dev', 'open.er-api.com'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
