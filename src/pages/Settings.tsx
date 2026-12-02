@@ -4,6 +4,7 @@ import { exportJSON, importJSON, resetDB, update, useDB } from '../lib/store';
 import { useMaps } from '../lib/gmaps';
 import { ConfirmDelete } from './trip/Tabs';
 import { useToast } from '../App';
+import SyncPanel from '../components/SyncPanel';
 
 export default function Settings() {
   const db = useDB();
@@ -23,6 +24,7 @@ export default function Settings() {
   return (
     <div className="stack-lg" style={{ maxWidth: 760 }}>
       <div><span className="eyebrow">Configurações</span><h1>Ajustes</h1></div>
+      <SyncPanel />
 
       <section className="card pad stack">
         <h2 className="row"><KeyRound size={20} />Google Maps</h2>

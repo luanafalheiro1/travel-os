@@ -3,6 +3,7 @@ import { get as idbGet, set as idbSet, del as idbDel } from 'idb-keyval';
 import type { DB, Trip } from '../types';
 import { seed } from '../data/seed';
 import { patchAll } from '../data/europa2027';
+import { fetchFile, initSync, removeFile } from './sync';
 
 const KEY = 'travelos:db:v1';
 
@@ -53,6 +54,9 @@ export function useDB(): DB {
 }
 
 export function replaceDB(db: DB) { state = db; persist(); subs.forEach(f => f()); }
+
+// liga a sincronização com a nuvem (se estiver configurada e a pessoa tiver entrado)
+initSync({ get: () => state, set: replaceDB, subscribe: fn => { subs.add(fn); return () => subs.delete(fn); } });
 export function resetDB() { state = seed(); persist(); subs.forEach(f => f()); }
 
 /* ---------- fotos (IndexedDB) ---------- */
@@ -60,16 +64,16 @@ const urlCache = new Map<string, string>();
 export async function savePhotoBlob(id: string, blob: Blob) { await idbSet('photo:' + id, blob); }
 export async function photoURL(id: string): Promise<string | null> {
   if (urlCache.has(id)) return urlCache.get(id)!;
-  const b = await idbGet<Blob>('photo:' + id);
+  const b = (await idbGet<Blob>('photo:' + id)) || await fetchFile('photo', id);
   if (!b) return null;
   const u = URL.createObjectURL(b);
   urlCache.set(id, u);
   return u;
 }
 export async function saveDocBlob(id: string, blob: Blob) { await idbSet('doc:' + id, blob); }
-export async function docURL(id: string): Promise<string | null> { const b = await idbGet<Blob>('doc:' + id); return b ? URL.createObjectURL(b) : null; }
-export async function deleteDocBlob(id: string) { await idbDel('doc:' + id); }
-export async function deletePhotoBlob(id: string) { await idbDel('photo:' + id); urlCache.delete(id); }
+export async function docURL(id: string): Promise<string | null> { const b = (await idbGet<Blob>('doc:' + id)) || await fetchFile('doc', id); return b ? URL.createObjectURL(b) : null; }
+export async function deleteDocBlob(id: string) { await idbDel('doc:' + id); removeFile('doc', id); }
+export async function deletePhotoBlob(id: string) { await idbDel('photo:' + id); urlCache.delete(id); removeFile('photo', id); }
 
 export async function shrinkImage(file: File, max = 1800): Promise<Blob> {
   try {
