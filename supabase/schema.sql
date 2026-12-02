@@ -87,3 +87,9 @@ drop policy if exists "membros trocam arquivos" on storage.objects;
 create policy "membros trocam arquivos" on storage.objects for update using (bucket_id = 'files' and public.is_member(((storage.foldername(name))[1])::uuid));
 drop policy if exists "membros apagam arquivos" on storage.objects;
 create policy "membros apagam arquivos" on storage.objects for delete using (bucket_id = 'files' and public.is_member(((storage.foldername(name))[1])::uuid));
+
+-- permissões para usuários logados (projetos novos do Supabase não liberam sozinhos)
+grant usage on schema public to authenticated;
+grant select on public.spaces, public.space_members to authenticated;
+grant select, insert, update, delete on public.space_invites, public.space_data to authenticated;
+grant execute on function public.is_member(uuid), public.create_space(text), public.accept_invites(), public.touch_space_data() to authenticated;
