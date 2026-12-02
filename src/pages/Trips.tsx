@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2, Plane, Plus, Search, X } from 'lucide-react';
 import { getDB, update, useDB } from '../lib/store';
 import { searchText, useMaps } from '../lib/gmaps';
-import { COUNTRY_TZ, CITIES } from '../data/cities';
+import { COUNTRY_TZ, CITIES, tzFromCoords } from '../data/cities';
 import { ptCountry } from '../lib/importers';
 import { addDays, diffDays, norm, uid } from '../lib/util';
 import { STATUSES, type Day, type Status, type Trip } from '../types';
@@ -17,7 +17,7 @@ export async function resolveCities(names: string[]) {
   for (const n of missing) {
     try {
       const r = (await searchText(n, { max: 1 }))[0];
-      if (r?.geo) { const country = ptCountry(r.country) || ''; found[n] = { lat: r.geo.lat, lng: r.geo.lng, country, tz: COUNTRY_TZ[country] || COUNTRY_TZ[r.country || ''] || '', q: r.address || n }; }
+      if (r?.geo) { const country = ptCountry(r.country) || ''; const tz = await tzFromCoords(r.geo.lat, r.geo.lng) || COUNTRY_TZ[country] || COUNTRY_TZ[r.country || ''] || ''; found[n] = { lat: r.geo.lat, lng: r.geo.lng, country, tz, q: r.address || n }; }
     } catch { /* sem conexão: segue sem coordenadas */ }
   }
   if (Object.keys(found).length) update(d => { d.customCities = { ...(d.customCities || {}), ...found }; });

@@ -40,11 +40,39 @@ export const COUNTRY_TZ: Record<string, string> = {
   'Noruega': 'Europe/Oslo', 'Norway': 'Europe/Oslo', 'Turquia': 'Europe/Istanbul', 'Turkey': 'Europe/Istanbul', 'Türkiye': 'Europe/Istanbul', 'Argentina': 'America/Argentina/Buenos_Aires',
   'Chile': 'America/Santiago', 'Uruguai': 'America/Montevideo', 'Uruguay': 'America/Montevideo', 'Peru': 'America/Lima', 'Colômbia': 'America/Bogota', 'Colombia': 'America/Bogota',
   'Japão': 'Asia/Tokyo', 'Japan': 'Asia/Tokyo', 'Egito': 'Africa/Cairo', 'Egypt': 'Africa/Cairo', 'Marrocos': 'Africa/Casablanca', 'Morocco': 'Africa/Casablanca',
-  'Emirados Árabes Unidos': 'Asia/Dubai', 'United Arab Emirates': 'Asia/Dubai', 'Tailândia': 'Asia/Bangkok', 'Thailand': 'Asia/Bangkok',
+  'Emirados Árabes Unidos': 'Asia/Dubai', 'Islândia': 'Atlantic/Reykjavik', 'Iceland': 'Atlantic/Reykjavik', 'Finlândia': 'Europe/Helsinki', 'Finland': 'Europe/Helsinki', 'Eslovênia': 'Europe/Ljubljana', 'Slovenia': 'Europe/Ljubljana', 'Malta': 'Europe/Malta', 'Escócia': 'Europe/London', 'Coreia do Sul': 'Asia/Seoul', 'South Korea': 'Asia/Seoul', 'China': 'Asia/Shanghai', 'Índia': 'Asia/Kolkata', 'India': 'Asia/Kolkata', 'Vietnã': 'Asia/Ho_Chi_Minh', 'Vietnam': 'Asia/Ho_Chi_Minh', 'Indonésia': 'Asia/Jakarta', 'África do Sul': 'Africa/Johannesburg', 'South Africa': 'Africa/Johannesburg', 'Nova Zelândia': 'Pacific/Auckland', 'New Zealand': 'Pacific/Auckland', 'Cuba': 'America/Havana', 'Costa Rica': 'America/Costa_Rica', 'Panamá': 'America/Panama', 'Panama': 'America/Panama', 'Bolívia': 'America/La_Paz', 'Paraguai': 'America/Asuncion', 'Equador': 'America/Guayaquil', 'United Arab Emirates': 'Asia/Dubai', 'Tailândia': 'Asia/Bangkok', 'Thailand': 'Asia/Bangkok',
 };
 
 export function cityInfo(name: string): CityInfo | undefined {
-  return CITIES[name] || getDB().customCities?.[name];
+  const c = getDB().customCities?.[name];
+  // um fuso escolhido à mão (ou achado pelo Google) vale mais que a lista fixa
+  return c && (c.tz || !CITIES[name]) ? { ...(CITIES[name] || {}), ...c, tz: c.tz || CITIES[name]?.tz || '' } : CITIES[name];
+}
+
+/** Fuso horário pelas coordenadas (Open-Meteo, sem chave). */
+export async function tzFromCoords(lat: number, lng: number): Promise<string> {
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&timezone=auto&forecast_days=1&daily=sunrise`);
+    const j = await r.json();
+    return typeof j.timezone === 'string' && j.timezone !== 'GMT' ? j.timezone : '';
+  } catch { return ''; }
+}
+
+/** Completa o fuso das cidades novas que ficaram sem (país fora da lista, por exemplo). */
+export async function fillMissingTz() {
+  const cc = getDB().customCities || {};
+  const miss = Object.entries(cc).filter(([, c]) => !c.tz && c.lat != null);
+  if (!miss.length) return;
+  const found: Record<string, string> = {};
+  for (const [n, c] of miss) { const tz = await tzFromCoords(c.lat, c.lng); if (tz) found[n] = tz; }
+  if (!Object.keys(found).length) return;
+  const { update } = await import('../lib/store');
+  update(d => { Object.entries(found).forEach(([n, tz]) => { if (d.customCities?.[n]) d.customCities[n].tz = tz; }); });
+}
+
+/** Todos os fusos que o aparelho conhece. */
+export function allTimeZones(): string[] {
+  try { return (Intl as any).supportedValuesOf('timeZone') as string[]; } catch { return Object.values(COUNTRY_TZ).filter((v, i, a) => a.indexOf(v) === i).sort(); }
 }
 
 /** Bandeira (emoji) pelo nome do país em português. */

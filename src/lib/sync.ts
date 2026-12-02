@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { createClient, type SupabaseClient, type Session } from '@supabase/supabase-js';
 import { get as idbGet, set as idbSet } from 'idb-keyval';
-import type { DB, Eat, Expense, Trip } from '../types';
+import type { Goal, Deposit, DB, Eat, Expense, Trip } from '../types';
 
 /* Sincronização com o Supabase.
    O banco local continua sendo a fonte do app (funciona sem internet). Cada pedaço do banco
@@ -47,6 +47,7 @@ export function decompose(db: DB): Parts {
   (db.notes || []).forEach(x => { p['note:' + x.id] = x; });
   (db.wishes || []).forEach(x => { p['wish:' + x.id] = x; });
   (db.flights || []).forEach(x => { p['flight:' + x.id] = x; });
+  (db.goals || []).forEach(g => { const { deposits, ...rest } = g; p['goal:' + g.id] = rest; deposits.forEach(d => { p[`dep:${g.id}:${d.id}`] = d; }); });
   return p;
 }
 
@@ -59,6 +60,7 @@ export function compose(parts: Parts, base: DB): DB {
     const t2 = eats.length ? { ...t, eats } : t;
     return t.finance || exps.length ? { ...t2, finance: { ...(t.finance || { fx: [] }), expenses: exps } } : t2;
   });
+  const goals = of<Goal>('goal:').map(g => ({ ...g, deposits: Object.entries(parts).filter(([k]) => k.startsWith(`dep:${g.id}:`)).map(([, v]) => v as Deposit).sort((a, b) => a.date.localeCompare(b.date)) }));
   const order = (a: { start: string }, b: { start: string }) => a.start.localeCompare(b.start);
   return {
     ...base,
@@ -66,7 +68,7 @@ export function compose(parts: Parts, base: DB): DB {
     patches: [...new Set([...(base.patches || []), ...(meta.patches || [])])],
     customCities: { ...(base.customCities || {}), ...(meta.customCities || {}) },
     trips: trips.sort(order),
-    places: of('place:'), photos: of('photo:'), docs: of('doc:'), board: of('msg:'), notes: of('note:'), wishes: of('wish:'), flights: of('flight:'),
+    places: of('place:'), photos: of('photo:'), docs: of('doc:'), board: of('msg:'), notes: of('note:'), wishes: of('wish:'), flights: of('flight:'), goals: goals.sort((a, b) => a.ts - b.ts),
   } as DB;
 }
 void LOCAL_ONLY;

@@ -5,6 +5,39 @@ import { useMaps } from '../lib/gmaps';
 import { ConfirmDelete } from './trip/Tabs';
 import { useToast } from '../App';
 import SyncPanel from '../components/SyncPanel';
+import { allTimeZones, cityInfo } from '../data/cities';
+import { timeIn } from '../lib/util';
+
+/** Fuso de casa e de cada cidade das viagens; dá para corrigir à mão. */
+function TimeZones() {
+  const db = useDB();
+  const zones = allTimeZones();
+  const home = db.settings.homeTz || 'America/Sao_Paulo';
+  const names = [...new Set(db.trips.flatMap(t => [...t.cities, ...t.days.map(d => d.city)]).filter(c => c && c !== (db.settings.homeCity || 'Rio')))].sort((a, b) => a.localeCompare(b));
+  const setTz = (n: string, tz: string) => update(d => { const base = cityInfo(n)!; d.customCities = { ...(d.customCities || {}), [n]: { lat: base.lat, lng: base.lng, country: base.country, q: base.q, tz } }; });
+  return (
+    <section className="card pad stack">
+      <h2>Fusos horários</h2>
+      <p className="muted small" style={{ margin: 0 }}>O relógio do topo mostra a hora do aparelho e, ao lado, a do destino. Quando o celular já estiver no fuso de lá, ao lado aparece a hora de casa. Cidades novas ganham o fuso sozinhas pela localização; se alguma estiver errada, corrija aqui.</p>
+      <div className="grid2">
+        <label className="f">Cidade de casa<input defaultValue={db.settings.homeCity || 'Rio'} maxLength={30} onBlur={e => update(d => { d.settings.homeCity = e.target.value.trim() || 'Rio'; })} /></label>
+        <label className="f">Fuso de casa<select value={home} onChange={e => update(d => { d.settings.homeTz = e.target.value; })}>{zones.map(z => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}</select></label>
+      </div>
+      <details>
+        <summary className="small"><b>Cidades das viagens ({names.length})</b></summary>
+        <div className="tz-list">
+          {names.map(n => { const ci = cityInfo(n); return (
+            <div key={n} className="tz-row">
+              <span className="small"><b>{n}</b>{ci?.tz ? <span className="muted"> · agora {timeIn(ci.tz)}</span> : null}</span>
+              {ci ? <select value={ci.tz || ''} onChange={e => setTz(n, e.target.value)} aria-label={'Fuso de ' + n}><option value="">Sem fuso</option>{zones.map(z => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}</select>
+                : <small className="muted">Ainda não localizada. Abra a viagem com o Google Maps conectado.</small>}
+            </div>
+          ); })}
+        </div>
+      </details>
+    </section>
+  );
+}
 
 export default function Settings() {
   const db = useDB();
@@ -81,6 +114,8 @@ export default function Settings() {
           <label className="f">Viajante 2<input id="cfg-p2" defaultValue={(db.settings.people || ['Luana', 'Pedro'])[1]} maxLength={20} onBlur={e => update(d => { const p = d.settings.people || ['Luana', 'Pedro']; d.settings.people = [p[0], e.target.value.trim() || 'Pedro']; })} /></label>
         </div>
       </section>
+
+      <TimeZones />
 
       <section className="card pad stack">
         <h2>Seus dados</h2>

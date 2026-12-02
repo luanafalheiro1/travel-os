@@ -192,6 +192,9 @@ export interface Finance { expenses: Expense[]; fx: FxBuy[]; budget?: number; se
 export interface FlightSearch { id: string; from: string; to: string; out?: string; back?: string; adults: number; flex?: boolean; note?: string; prices: PricePoint[]; ts: number }
 
 /** Lista de desejos do casal: destinos e experiências para um dia. */
+/** Meta de dinheiro guardado para uma viagem (casal, amigos ou família). */
+export interface Goal { id: string; title: string; emoji?: string; target: number; currency: 'EUR' | 'GBP' | 'CHF' | 'USD' | 'BRL'; deadline?: string; who: string[]; trip?: string; note?: string; done?: boolean; ts: number; deposits: Deposit[] }
+export interface Deposit { id: string; who: string; value: number; date: string; note?: string; ts: number }
 export interface Wish { id: string; title: string; kind: 'destino' | 'experiência' | 'comida' | 'outro'; where?: string; priority: 1 | 2 | 3; when?: string; budget?: string; note?: string; url?: string; by?: string; done?: boolean; ts: number }
 
 export interface Settings { mapsKey: string; mapId: string; homeCity: string; homeTz: string; theme?: 'auto' | 'light' | 'dark'; spaceName?: string; people?: [string, string]; emails?: Record<string, string>; flightKey?: string }
@@ -217,5 +220,6 @@ export interface DB {
   notes?: Note[];
   wishes?: Wish[];
   flights?: FlightSearch[];
+  goals?: Goal[];
   customCities?: Record<string, { lat: number; lng: number; tz: string; country: string; q: string }>;
 }

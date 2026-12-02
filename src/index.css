@@ -173,7 +173,8 @@ details summary { cursor: pointer; }
 .fin-split { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; }
 .fin-split span { display: inline-flex; align-items: center; }
 .fin-split b { margin-left: 4px; }
-@media (max-width: 1420px) { .topnav a.nav-x { display: none; } }
+@media (max-width: 1500px) { .topnav a > svg { display: none; } .topnav a { padding: 8px 10px; } }
+@media (max-width: 1340px) { .topnav a > svg { display: block; } .topnav a > span { display: none; } .topnav a { padding: 9px 11px; } }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 99px; margin-right: 6px; }
 .dot.p { background: var(--accent2); } .dot.f { background: var(--warn); }
 .fin-budget { border: 0; background: var(--surface-2); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; text-align: left; cursor: pointer; color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; }
@@ -375,7 +376,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .brand { display: flex; align-items: center; gap: 9px; font-family: var(--head); font-weight: 800; font-size: 19px; color: var(--ink); letter-spacing: -.02em; flex: none; }
 .brand-mark { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: linear-gradient(135deg, var(--primary), var(--gold)); color: #fff; font-size: 16px; }
 .topnav { display: flex; gap: 4px; }
-.topnav a { white-space: nowrap; padding: 8px 12px; border-radius: 999px; font-weight: 600; font-size: 14px; color: var(--muted); }
+.topnav a { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; padding: 8px 12px; border-radius: 999px; font-weight: 600; font-size: 14px; color: var(--muted); }
 .topnav a:hover { color: var(--ink); background: var(--surface-2); }
 .topnav a.active { color: var(--primary); background: var(--primary-soft); }
 .clock { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -395,9 +396,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   .clock > svg, .clock-sep { display: none; }
   .bottomnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--glass); backdrop-filter: blur(12px); border-top: 1px solid var(--line);
     padding: 6px max(6px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px)); justify-content: space-around; }
-  .bottomnav a { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10.5px; letter-spacing: -.01em; font-weight: 600; color: var(--muted); padding: 4px 2px; border-radius: 12px; flex: 1 1 0; min-width: 0; }
-  .bottomnav a span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .bottomnav a.active { color: var(--primary); }
+  .bottomnav a, .bottomnav button { background: none; border: 0; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10.5px; letter-spacing: -.01em; font-weight: 600; color: var(--muted); padding: 4px 2px; border-radius: 12px; flex: 1 1 0; min-width: 0; }
+  .bottomnav a span, .bottomnav button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .bottomnav a.active, .bottomnav button.active { color: var(--primary); }
   .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
   .page { padding-top: 16px; }
 }
@@ -874,3 +875,41 @@ body { background: var(--bg); }
   .mem-head { flex-direction: column; align-items: stretch; }
 }
 @media (prefers-reduced-motion: reduce) { .city-tile, .note { transition: none; transform: none; } }
+
+/* menu "Mais" (celular) */
+.more-wrap { position: fixed; inset: 0; z-index: 85; background: rgba(15, 23, 42, .4); display: flex; align-items: flex-end; }
+.more-sheet { width: 100%; background: var(--surface); border-radius: 22px 22px 0 0; padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 12px; animation: up .22s ease; }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } }
+.more-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.more-grid a { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px; border-radius: 16px; background: var(--surface-2); font-size: 12.5px; font-weight: 600; color: var(--ink); text-align: center; }
+.more-grid a.active { background: var(--primary-soft); color: var(--primary); }
+
+/* metas */
+.goal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+@media (max-width: 420px) { .goal-grid { grid-template-columns: 1fr; } }
+.goal.done { opacity: .7; }
+.goal-emoji { font-size: 30px; line-height: 1; }
+.goal-t { font-size: 19px; margin: 0; }
+.goal-nums { display: flex; align-items: baseline; gap: 4px; font-size: 15px; }
+.goal-nums > b:first-child { font-size: 22px; }
+.goal-pct { color: var(--primary); }
+.goal-bar { height: 12px; }
+.goal-bar i { background: linear-gradient(90deg, #C2577A, #D9A441); }
+.bar.sm { height: 6px; }
+.goal-who { display: grid; gap: 8px; }
+.goal-person { display: grid; gap: 4px; }
+.goal-ok { color: var(--primary); font-weight: 700; }
+.goal-hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 8px; }
+.goal-hist li { gap: 8px; }
+.goal-hist .neg { color: #c0392b; }
+.goal-cur { font-size: 22px; font-weight: 700; padding: 0 6px; color: var(--muted); align-self: center; }
+.emoji-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.emoji-pick .chip-btn { font-size: 18px; }
+
+.tz-list { display: grid; gap: 6px; margin-top: 10px; }
+.tz-row { display: grid; grid-template-columns: 1fr minmax(0, 220px); gap: 10px; align-items: center; }
+.tz-row select { width: 100%; }
+@media (max-width: 520px) { .tz-row { grid-template-columns: 1fr; gap: 2px; } }
+.goals-strip { display: grid; gap: 10px; color: inherit; }
+.goal-mini { display: grid; gap: 5px; }
+.goal-mini .row { gap: 6px; }

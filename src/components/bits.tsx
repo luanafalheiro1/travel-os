@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Star } from 'lucide-react';
 import { cachedPhoto, photoFor, useMaps } from '../lib/gmaps';
-import { photoURL } from '../lib/store';
+import { photoURL, useDB } from '../lib/store';
 import { cityInfo } from '../data/cities';
 import { MO, MOL, WD, WDL, cls, iso, pd, timeIn, today, tzOffsetHours } from '../lib/util';
 import type { Trip } from '../types';
@@ -47,10 +47,23 @@ export function useNow(ms = 15000) {
   return now;
 }
 
+const deviceTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } };
+const sameNow = (a: string, b: string) => timeIn(a) === timeIn(b);
+
 export function Clock({ trip }: { trip?: Trip | null }) {
   const now = useNow();
+  const s = useDB().settings;
+  const home = s.homeTz || 'America/Sao_Paulo';
+  const homeName = s.homeCity || 'Rio';
   const dest = trip ? destCity(trip, iso(now)) : null;
   const info = dest ? cityInfo(dest) : null;
+  // O relógio grande é sempre a hora do aparelho. Ao lado aparece a outra ponta:
+  // o destino (antes da viagem) ou a casa (quando o celular já está no fuso de lá).
+  const here = deviceTz();
+  const atHome = !here || sameNow(here, home);
+  const other = atHome
+    ? (info?.tz && !sameNow(info.tz, home) ? { name: dest!, tz: info.tz } : null)
+    : { name: homeName, tz: home };
   return (
     <div className="clock" title="Data e hora agora">
       <CalendarDays size={15} />
@@ -58,7 +71,7 @@ export function Clock({ trip }: { trip?: Trip | null }) {
       <span className="clock-sep" />
       <Clock3 size={15} />
       <b>{now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</b>
-      {info && dest && tzOffsetHours(info.tz) !== 0 && <span className="clock-dest">{dest} <b>{timeIn(info.tz, now)}</b></span>}
+      {other && <span className="clock-dest">{other.name} <b>{timeIn(other.tz, now)}</b></span>}
     </div>
   );
 }
@@ -77,10 +90,11 @@ export function LiveTimes({ cities }: { cities: string[] }) {
   const groups = new Map<number, { tz: string; names: string[] }>();
   cities.forEach(c => { const tz = cityInfo(c)?.tz; if (!tz) return; const off = tzOffsetHours(tz); const g = groups.get(off); if (g) g.names.push(c); else groups.set(off, { tz, names: [c] }); });
   if (!groups.size) return null;
-  const home = tzOffsetHours('America/Sao_Paulo');
+  const st = useDB().settings; const homeTz = st.homeTz || 'America/Sao_Paulo';
+  const home = tzOffsetHours(homeTz);
   return (
     <div className="times">
-      {!groups.has(home) && <span className="t"><small>Rio (aqui)</small><b>{timeIn('America/Sao_Paulo', now)}</b></span>}
+      {!groups.has(home) && <span className="t"><small>{st.homeCity || 'Rio'} (casa)</small><b>{timeIn(homeTz, now)}</b></span>}
       {[...groups.values()].map(g => (
         <span className="t" key={g.tz} title={g.names.join(', ')}>
           <small>{g.names.length > 2 ? `${g.names[0]} +${g.names.length - 1}` : g.names.join(', ')}</small>

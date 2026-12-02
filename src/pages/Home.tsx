@@ -1,3 +1,4 @@
+import { goalStats } from './Goals';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, BedDouble, CheckCircle2, ChevronRight, CircleDashed, Compass, Loader2, MapPin, Plane, Sparkles, Ticket } from 'lucide-react';
@@ -203,6 +204,7 @@ export default function Home() {
             <Link to="/lugares" className="card stat"><span>Lugares salvos</span><b>{db.places.length}</b><small>{db.places.length ? 'ver no mapa' : 'importar do Google'}</small></Link>
           </div>
           {focus && <div className="o-now"><NowCard t={focus} /></div>}
+          <GoalsStrip />
           <div className="card pad o-cal"><MonthCalendar month={month} onMonth={setMonth} marks={marks} compact /></div>
         <section className="card pad o-countries">
           <h3>Países</h3>
@@ -272,5 +274,22 @@ function NowCard({ t }: { t: Trip }) {
       <h3 style={{ marginTop: 10 }}>Tempo agora</h3>
       <ul className="wx-list">{cities.map(ci => <WxLine key={ci} city={ci} />)}</ul>
     </div>
+  );
+}
+
+function GoalsStrip() {
+  const db = useDB();
+  const gs = (db.goals || []).filter(g => !g.done);
+  if (!gs.length) return null;
+  return (
+    <Link to="/metas" className="card pad goals-strip o-stats">
+      <span className="eyebrow">Juntando dinheiro</span>
+      {gs.slice(0, 3).map(g => { const s = goalStats(g); return (
+        <div key={g.id} className="goal-mini">
+          <div className="row"><span>{g.emoji || '✈️'}</span><b className="small">{g.title}</b><span className="sp" /><small className="muted">{Math.floor(s.pct)}%</small></div>
+          <div className="bar sm goal-bar"><i style={{ width: s.pct + '%' }} /></div>
+        </div>
+      ); })}
+    </Link>
   );
 }

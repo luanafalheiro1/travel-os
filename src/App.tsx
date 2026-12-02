@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { HashRouter, NavLink, Route, Routes, useLocation, useMatch } from 'react-router-dom';
-import { Compass, Heart, Home as HomeIcon, Images, Luggage, MapPinned, Moon, Plane, Settings as Cog, Sun, WifiOff } from 'lucide-react';
+import { Compass, Heart, Home as HomeIcon, Images, LayoutGrid, Luggage, MapPinned, Moon, PiggyBank, Plane, ReceiptText, Settings as Cog, Sun, WifiOff, X } from 'lucide-react';
 import { update, useDB } from './lib/store';
 import { ensureMaps } from './lib/gmaps';
 import { Clock } from './components/bits';
+import { fillMissingTz } from './data/cities';
 import { today } from './lib/util';
 import Home from './pages/Home';
 import Trips from './pages/Trips';
@@ -15,6 +16,7 @@ import Mural from './pages/Mural';
 import Memories from './pages/Memories';
 import Flights from './pages/Flights';
 import Spend from './pages/Spend';
+import Goals from './pages/Goals';
 
 const ToastCtx = createContext<(m: string) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
@@ -24,10 +26,29 @@ const NAV = [
   { to: '/viagens', label: 'Viagens', icon: Luggage },
   { to: '/memorias', label: 'Memórias', icon: Images },
   { to: '/explorar', label: 'Explorar', icon: Compass },
-  { to: '/passagens', label: 'Passagens', icon: Plane, desk: true },
-  { to: '/lugares', label: 'Meus lugares', icon: MapPinned, desk: true },
-  { to: '/nos', label: 'Nós dois', icon: Heart },
+  { to: '/passagens', label: 'Passagens', icon: Plane, more: true },
+  { to: '/metas', label: 'Metas', icon: PiggyBank, more: true },
+  { to: '/lugares', label: 'Meus lugares', icon: MapPinned, more: true },
+  { to: '/nos', label: 'Nós dois', icon: Heart, more: true },
 ];
+/** só no menu "Mais" do celular */
+const EXTRA = [
+  { to: '/gastei', label: 'Lançar gasto', icon: ReceiptText },
+  { to: '/config', label: 'Ajustes', icon: Cog },
+];
+
+function MoreSheet({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="more-wrap" onClick={onClose}>
+      <div className="more-sheet" onClick={e => e.stopPropagation()} role="dialog" aria-label="Menu">
+        <div className="row"><b>Menu</b><span className="sp" /><button className="icon-btn" onClick={onClose} aria-label="Fechar"><X size={18} /></button></div>
+        <div className="more-grid">
+          {[...NAV, ...EXTRA].map(n => <NavLink key={n.to} to={n.to} end={'end' in n ? n.end : undefined} onClick={onClose}><n.icon size={22} /><span>{n.label}</span></NavLink>)}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function useTheme() {
   const db = useDB();
@@ -60,13 +81,15 @@ function Shell() {
   const ctxTrip = m ? db.trips.find(t => t.id === m.params.id)
     : db.trips.find(t => t.start <= td && td <= t.end) || [...db.trips].filter(t => t.start > td).sort((a, b) => a.start.localeCompare(b.start))[0];
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
+  const [more, setMore] = useState(false);
+  const moreActive = [...NAV.filter(n => n.more), ...EXTRA].some(n => loc.pathname.startsWith(n.to));
   return (
     <>
       <header className="topbar">
         <div className="topbar-in">
           <NavLink to="/" className="brand"><span className="brand-mark">✈</span><span className="brand-t">Travel OS<small>{db.settings.spaceName || 'Pelu Mundo'}</small></span></NavLink>
           <nav className="topnav">
-            {NAV.map(n => <NavLink key={n.to} to={n.to} end={n.end} className={n.to === '/lugares' ? 'nav-x' : undefined}>{n.label}</NavLink>)}
+            {NAV.map(n => <NavLink key={n.to} to={n.to} end={n.end} title={n.label}><n.icon size={16} /><span>{n.label}</span></NavLink>)}
           </nav>
           <span className="sp" />
           <Clock trip={ctxTrip} />
@@ -88,13 +111,15 @@ function Shell() {
           <Route path="/memorias" element={<Memories />} />
           <Route path="/passagens" element={<Flights />} />
           <Route path="/gastei" element={<Spend />} />
+          <Route path="/metas" element={<Goals />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>
       <nav className="bottomnav">
-        {NAV.filter(n => !n.desk).map(n => <NavLink key={n.to} to={n.to} end={n.end}><n.icon size={21} /><span>{n.label}</span></NavLink>)}
-        <NavLink to="/config"><Cog size={21} /><span>Ajustes</span></NavLink>
+        {NAV.filter(n => !n.more).map(n => <NavLink key={n.to} to={n.to} end={n.end}><n.icon size={21} /><span>{n.label}</span></NavLink>)}
+        <button className={moreActive ? 'active' : ''} onClick={() => setMore(true)} aria-label="Mais opções do menu"><LayoutGrid size={21} /><span>Mais</span></button>
       </nav>
+      {more && <MoreSheet onClose={() => setMore(false)} />}
     </>
   );
 }
@@ -104,6 +129,7 @@ export default function App() {
   const toast = useCallback((m: string) => { setMsg(m); window.clearTimeout((toast as any).t); (toast as any).t = window.setTimeout(() => setMsg(''), 3200); }, []);
   const db = useDB();
   useEffect(() => { if (db.settings.mapsKey) ensureMaps().catch(() => {}); }, [db.settings.mapsKey]);
+  useEffect(() => { fillMissingTz(); }, [Object.keys(db.customCities || {}).length]);
   return (
     <ToastCtx.Provider value={toast}>
       <HashRouter><Shell /></HashRouter>
