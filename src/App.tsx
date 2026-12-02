@@ -34,7 +34,7 @@ function Shell() {
     <>
       <header className="topbar">
         <div className="topbar-in">
-          <NavLink to="/" className="brand"><span className="brand-mark">T</span>Travel OS</NavLink>
+          <NavLink to="/" className="brand"><span className="brand-mark">T</span>TravelPeLu</NavLink>
           <nav className="topnav">
             {NAV.map(n => <NavLink key={n.to} to={n.to} end={n.end}>{n.label}</NavLink>)}
           </nav>

@@ -51,7 +51,7 @@ export function PlaceSearch({ bias, onPick, placeholder = 'Buscar lugar no Googl
 }
 
 /* ---------- salvar na biblioteca / adicionar a uma viagem ---------- */
-export function savePlace(p: FoundPlace | SavedPlace | Item, list = 'Salvos no Travel OS') {
+export function savePlace(p: FoundPlace | SavedPlace | Item, list = 'Salvos no TravelPeLu') {
   const db = getDB();
   const dup = db.places.find(x => (p.placeId && x.placeId === p.placeId) || norm(x.name) === norm(p.name));
   if (dup) return false;

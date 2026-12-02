@@ -22,6 +22,9 @@ export const CITIES: Record<string, CityInfo> = {
   'Lago di Como': { lat: 45.9855, lng: 9.2601, tz: 'Europe/Rome', country: 'Itália', q: 'Bellagio, Lago di Como' },
   'St. Moritz': { lat: 46.4908, lng: 9.8355, tz: 'Europe/Zurich', country: 'Suíça', q: 'St. Moritz, Suíça' },
   'Veneza': { lat: 45.4408, lng: 12.3155, tz: 'Europe/Rome', country: 'Itália', q: 'Venezia, Itália' },
+  'Edimburgo': { lat: 55.9533, lng: -3.1883, tz: 'Europe/London', country: 'Reino Unido', q: 'Edinburgh, Scotland' },
+  'Oxford': { lat: 51.7520, lng: -1.2577, tz: 'Europe/London', country: 'Reino Unido', q: 'Oxford, UK' },
+  'Lugano': { lat: 46.0037, lng: 8.9511, tz: 'Europe/Zurich', country: 'Suíça', q: 'Lugano, Suíça' },
   'Manchester': { lat: 53.4808, lng: -2.2426, tz: 'Europe/London', country: 'Reino Unido', q: 'Manchester, UK' },
 };
 

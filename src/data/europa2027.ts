@@ -14,42 +14,38 @@ function it([name, lat, lng, category, o = {}]: P): Item {
 
 const APRIL: { date: string; city: string; title?: string; note?: string; items: P[] }[] = [
   {
-    date: '2027-04-22', city: 'Rio', title: 'Embarque para a Europa',
+    date: '2027-04-21', city: 'Rio', title: 'Embarque para a Europa',
     note: 'Na ida a passagem não inclui mala despachada: só mala de mão.',
     items: [
       ['Aeroporto do Galeão (GIG), Terminal 2', -22.8090, -43.2506, 'transporte', { time: '16:15', note: 'Chegar 3h antes. Voo Iberia IB0270 às 19:15 para Madri.', q: 'Aeroporto Internacional do Rio de Janeiro Galeão' }],
     ],
   },
   {
-    date: '2027-04-23', city: 'Londres', title: 'Chegada e fim de tarde em Windsor',
-    note: 'Pouso às 14:55 no T5. Noite no ibis Heathrow para voar cedo a Amsterdã. Windsor fica a cerca de 20 min do aeroporto e não está no roteiro de maio. O castelo fecha às 17:15: o passeio é por fora, na cidade e na beira do rio. Pôr do sol por volta das 20:10.',
+    date: '2027-04-22', city: 'Londres', title: 'Chegada a Londres',
+    note: 'Pouso às 14:55 no T5. Noites de 22 e 23 no ibis Heathrow, para não carregar malas. O Elizabeth line leva ao centro em 30 a 45 min. Pôr do sol às 20:08.',
     items: [
       ['Heathrow Terminal 5', 51.4723, -0.4885, 'transporte', { time: '14:55', note: 'Voo IB0717 vindo de Madri. Imigração e saída: contem de 45 min a 1h30.', q: 'Heathrow Terminal 5' }],
-      ['ibis London Heathrow Airport', 51.4813, -0.4378, 'transporte', { time: '16:00', note: 'Check-in a partir das 15h. Deixar as malas e sair. Fica na Bath Road, a cerca de 15 min dos terminais.', q: 'ibis London Heathrow Airport, Bath Road' }],
-      ['Castelo de Windsor (por fora)', 51.4839, -0.6044, 'foto', { time: '17:15', note: 'Táxi ou Uber de cerca de 15 a 20 min. Ônibus 5 sai do T5 a cada hora.', q: 'Windsor Castle' }],
-      ['The Long Walk', 51.4790, -0.6015, 'passeio', { note: 'Avenida reta de 4 km com vista do castelo. Andem só o começo, até onde der vontade.', q: 'The Long Walk, Windsor' }],
-      ['The Two Brewers', 51.4818, -0.6033, 'comida', { time: '18:45', note: 'Pub pequeno na Park Street, colado à Long Walk. Lota cedo; se estiver cheio, sigam para a beira do rio.', q: 'The Two Brewers, Park Street, Windsor' }],
-      ['Eton Bridge e Eton High Street', 51.4862, -0.6090, 'passeio', { note: 'Ponte de pedestres sobre o Tâmisa, com o castelo atrás. Do outro lado, a rua principal de Eton.', q: 'Windsor Bridge, Eton' }],
-      ['Beira-rio de Windsor no pôr do sol', 51.4857, -0.6070, 'foto', { time: '20:00', note: 'Cisnes, barcos e o castelo iluminado.', q: 'Alexandra Gardens, Windsor' }],
-      ['Volta para o hotel', 51.4813, -0.4378, 'transporte', { time: '21:15', note: 'Táxi ou Uber de volta. Fazer o check-in online do voo e deixar tudo pronto.', q: null }],
+      ['ibis London Heathrow Airport', 51.4813, -0.4378, 'transporte', { time: '16:00', note: 'Check-in a partir das 15h. Fica na Bath Road, a cerca de 15 min dos terminais.', q: 'ibis London Heathrow Airport, Bath Road' }],
     ],
   },
+  { date: '2027-04-23', city: 'Londres', title: 'Dia livre em Londres', note: 'A decidir. Sugestão: Greenwich com barco pelo Tâmisa e fim de tarde em Canary Wharf. Voo cedo no dia seguinte.', items: [] },
   {
     date: '2027-04-24', city: 'Amsterdã', title: 'Voo cedo e primeiro dia em Amsterdã',
-    note: 'Opções com mala de mão: KLM 06:30 → 08:50 (T4, cerca de R$ 411 por pessoa; confirmar a mala antes de pagar) ou British Airways 07:30 → 09:50 e 08:15 → 10:35 (T5, cerca de R$ 549). Check-in no hotel só às 15h: deixar as malas e passear.',
+    note: 'Prioridades em Amsterdã: Casa de Anne Frank, Museu Van Gogh, Heineken Experience, cervejas, Red Light District e passeio de barco pelos canais. Check-in no hotel às 15h.',
     items: [
-      ['Heathrow (voo para Amsterdã)', 51.4700, -0.4543, 'transporte', { time: '05:00', note: 'Saída do hotel por volta das 04:45 para o KLM das 06:30, ou das 06:30 para o BA das 08:15.', q: 'Heathrow Airport' }],
-      ['Aeroporto de Schiphol', 52.3105, 4.7683, 'transporte', { time: '09:00', note: 'Trem até a estação Lelylaan e um trecho curto até o hotel, cerca de 20 min no total.', q: 'Amsterdam Airport Schiphol' }],
-      ['Best Western Amsterdam', 52.3489, 4.8424, 'transporte', { time: '10:30', note: 'Deixar as malas. Check-in a partir das 15h.', q: 'Best Western Amsterdam, Voorburgstraat 250' }],
+      ['Heathrow Terminal 4', 51.4594, -0.4467, 'transporte', { time: '04:30', note: 'KLM 06:30 → Amsterdã 08:50. Saída do hotel por volta das 04:00.', q: 'Heathrow Terminal 4' }],
+      ['Aeroporto de Schiphol', 52.3105, 4.7683, 'transporte', { time: '08:50', note: 'Trem até Lelylaan e metrô 50 até Henk Sneevlietweg, cerca de 35 a 40 min.', q: 'Amsterdam Airport Schiphol' }],
+      ['Best Western Amsterdam', 52.3489, 4.8424, 'transporte', { time: '10:15', note: 'Deixar as malas. Metrô 50 em Henk Sneevlietweg (9 min a pé) e bonde 2 em Westlandgracht (7 min).', q: 'Best Western Amsterdam, Voorburgstraat 250' }],
     ],
   },
-  { date: '2027-04-25', city: 'Amsterdã', items: [] },
-  { date: '2027-04-26', city: 'Bruxelas', title: 'Trem para Bruxelas', note: 'Saída do hotel de Amsterdã até 11h.', items: [] },
-  { date: '2027-04-27', city: 'Bruxelas', items: [] },
+  { date: '2027-04-25', city: 'Amsterdã', title: 'Keukenhof', note: 'Keukenhof logo na abertura (8h): metrô 50 até RAI e ônibus 852 da Europaplein. À tarde, Amsterdã.', items: [] },
+  { date: '2027-04-26', city: 'Bruxelas', title: 'Trem cedo para Bruxelas', note: 'Eurocity Direct sai de Amsterdam Zuid (metrô 50, 2 paradas do hotel). Eurostar sai da Centraal.', items: [] },
+  { date: '2027-04-27', city: 'Bruges', title: 'Bruges', note: 'Gante ainda em avaliação.', items: [] },
   { date: '2027-04-28', city: 'Milão', title: 'Voo para Milão', note: 'Saída do Bedford até 12h. Check-in no Ibis Milano Centro a partir das 14h.', items: [] },
-  { date: '2027-04-29', city: 'Milão', items: [] },
-  { date: '2027-04-30', city: 'Milão', items: [] },
-  { date: '2027-05-01', city: 'Milão', items: [] },
+  { date: '2027-04-29', city: 'Milão', title: 'Bate-volta', note: 'Os três bate-voltas, em ordem a definir: Lago di Como com Lugano, Veneza, e Bernina (plano A) ou Cinque Terre (plano B). 01/05 é feriado na Itália.', items: [] },
+  { date: '2027-04-30', city: 'Milão', title: 'Bate-volta', items: [] },
+  { date: '2027-05-01', city: 'Milão', title: 'Bate-volta', note: 'Feriado na Itália (Dia do Trabalho).', items: [] },
+  { date: '2027-05-02', city: 'Milão', title: 'Último dia em Milão e voo para Londres', note: 'Voo para Londres por volta das 20h.', items: [] },
 ];
 
 export function april2027Days(): Day[] {
@@ -59,16 +55,20 @@ export function april2027Days(): Day[] {
 export function stays2027(): Stay[] {
   return [
     {
-      id: uid(), city: 'Londres', name: 'ibis London Heathrow Airport', checkin: '2027-04-23', checkout: '2027-04-24', booked: false,
+      id: uid(), city: 'Londres', name: 'ibis London Heathrow Airport', checkin: '2027-04-22', checkout: '2027-04-23', booked: false,
       q: 'ibis London Heathrow Airport, Bath Road',
-      info: [['Situação', 'A reservar. No Booking em 13/11/2026: £ 59 a noite para o casal'], ['Check-in / saída', 'A partir das 15h / até 12h']],
+      info: [['Situação', 'Incluir a noite de 22/04 na reserva (mesmo hotel da noite de 23)'], ['Check-in / saída', 'A partir das 15h / até 12h']],
     },
     {
-      id: uid(), city: 'Amsterdã', name: 'Best Western Amsterdam', checkin: '2027-04-24', checkout: '2027-04-26', booked: false,
+      id: uid(), city: 'Londres', name: 'ibis London Heathrow Airport', checkin: '2027-04-23', checkout: '2027-04-24', booked: true,
+      q: 'ibis London Heathrow Airport, Bath Road',
+      info: [['Valor', '£ 69'], ['Cancelamento grátis', 'Até 21/04/2027, 23:59'], ['Check-in / saída', 'A partir das 15h / até 12h']],
+    },
+    {
+      id: uid(), city: 'Amsterdã', name: 'Best Western Amsterdam', checkin: '2027-04-24', checkout: '2027-04-26', booked: true,
       q: 'Best Western Amsterdam, Voorburgstraat 250',
       info: [
-        ['Situação', 'Fazer reserva nova de 24 a 26/04 (no Booking em 13/11/2026: € 314 com taxas). Depois cancelar a reserva atual de 23 a 26/04'],
-        ['Reserva atual (23 a 26/04)', '€ 586,85, paga no hotel. Cancelamento grátis até 22/04/2027, 18h. Datas não podem ser alteradas'],
+        ['Valor', '€ 431,39 (quarto Comfort, casal)'], ['Cancelamento grátis', 'Até 23/04/2027, 18h'],
         ['Endereço', 'Voorburgstraat 250, Slotervaart'], ['Check-in / saída', 'A partir das 15h / até 11h'],
       ],
     },
@@ -107,11 +107,11 @@ export function stays2027(): Stay[] {
 
 export function legs2027(milanToLondon: Leg[]): Leg[] {
   return [
-    { id: uid(), date: '2027-04-22', from: 'Rio (GIG)', to: 'Madri', mode: 'Avião', dep: '19:15', arr: '09:55', arrDate: '2027-04-23', booked: true, note: 'Iberia IB0270. Sem mala despachada na ida.' },
-    { id: uid(), date: '2027-04-23', from: 'Madri', to: 'Londres Heathrow (T5)', mode: 'Avião', dep: '13:25', arr: '14:55', booked: true, note: 'Iberia IB0717.' },
-    { id: uid(), date: '2027-04-24', from: 'Londres Heathrow', to: 'Amsterdã Schiphol', mode: 'Avião', dep: '06:30', arr: '08:50', booked: false, note: 'A comprar. KLM 06:30 (T4, ~R$ 411 por pessoa, confirmar mala de mão) ou BA 07:30 / 08:15 (T5, ~R$ 549).' },
-    { id: uid(), date: '2027-04-26', from: 'Amsterdã', to: 'Bruxelas', mode: 'Trem', booked: false, note: 'A comprar. Eurostar direto, cerca de 2h (£ 82,50 por pessoa na maioria dos horários). Ver também o Eurocity Direct.' },
-    { id: uid(), date: '2027-04-28', from: 'Bruxelas', to: 'Milão Linate', mode: 'Avião', dep: '10:50', arr: '12:20', booked: false, note: 'A comprar. Brussels Airlines com mala de mão: 10:50 (~R$ 428 por pessoa) ou 07:15 (~R$ 384).' },
+    { id: uid(), date: '2027-04-21', from: 'Rio (GIG)', to: 'Madri', mode: 'Avião', dep: '19:15', arr: '09:55', arrDate: '2027-04-22', booked: true, note: 'Iberia IB0270. Sem mala despachada na ida.' },
+    { id: uid(), date: '2027-04-22', from: 'Madri', to: 'Londres Heathrow (T5)', mode: 'Avião', dep: '13:25', arr: '14:55', booked: true, note: 'Iberia IB0717.' },
+    { id: uid(), date: '2027-04-24', from: 'Londres Heathrow (T4)', to: 'Amsterdã Schiphol', mode: 'Avião', dep: '06:30', arr: '08:50', booked: true, note: 'KLM.' },
+    { id: uid(), date: '2027-04-26', from: 'Amsterdã', to: 'Bruxelas', mode: 'Trem', booked: false, note: 'A comprar. Cedo. Eurocity Direct (de Amsterdam Zuid, a partir de € 25) ou Eurostar (da Centraal).' },
+    { id: uid(), date: '2027-04-28', from: 'Bruxelas', to: 'Milão', mode: 'Avião', booked: false, note: 'A comprar, com mala de mão.' },
     ...milanToLondon,
     { id: uid(), date: '2027-05-09', from: 'Londres Heathrow (T5)', to: 'Madri', mode: 'Avião', dep: '07:55', arr: '11:20', booked: true, note: 'Iberia IB3643. Uma mala despachada por pessoa na volta.' },
     { id: uid(), date: '2027-05-09', from: 'Madri', to: 'Rio (GIG)', mode: 'Avião', dep: '12:15', arr: '17:35', booked: true, note: 'Iberia IB0269.' },
@@ -119,27 +119,62 @@ export function legs2027(milanToLondon: Leg[]): Leg[] {
 }
 
 const CHECK_TITLE = 'Hospedagem de 23 e 24/04 (até 22/04)';
+const CHECK_V3 = 'Falta resolver (dez/2026)';
 export function checklist2027(): CheckGroup {
   const items: string[] = [
-    'Reservar o ibis London Heathrow Airport para 23/04',
-    'Reservar o Best Western Amsterdam de 24 a 26/04 (reserva nova)',
-    'Cancelar a reserva atual do Best Western (23 a 26/04), grátis até 22/04 às 18h',
-    'Comprar o voo Heathrow → Amsterdã de 24/04, com mala de mão',
-    'Comprar o trem Amsterdã → Bruxelas de 26/04',
+    'ibis Heathrow: incluir a noite de 22/04',
+    'Comprar o trem Amsterdã → Bruxelas de 26/04 (cedo)',
     'Comprar o voo Bruxelas → Milão de 28/04, com mala de mão',
-    'Comprar o voo Milão → Londres de 02/05, pousando até o começo da tarde',
+    'Comprar o voo Milão → Londres de 02/05, por volta das 20h',
+    'Decidir: Edimburgo 2 noites, ou Oxford + Edimburgo 1 noite',
+    'Trens para Edimburgo (King\'s Cross) e hotel lá',
+    'Trem para Manchester (Euston)',
+    'Ingressos: Anne Frank (venda às terças, 6 semanas antes), Van Gogh, Heineken, Keukenhof + ônibus 852',
+    'Peça no West End',
     'Avisar o Studios2Let do horário de chegada em 02/05',
     'ETA do Reino Unido para os dois (gov.uk)',
   ];
-  return { id: uid(), title: CHECK_TITLE, items: items.map(text => ({ id: uid(), text, done: false })) };
+  return { id: uid(), title: CHECK_V3, items: items.map(text => ({ id: uid(), text, done: false })) };
 }
 
-export const PLAN_NOTE = 'Abril: dia 23 em Windsor e noite no ibis Heathrow, voo cedo para Amsterdã em 24/04. Hotéis de Amsterdã, Bruxelas, Milão e Londres já reservados (aba Reservas). Faltam os transportes entre as cidades.';
+export const PLAN_NOTE = 'Chegada a Londres em 22/04 (ibis Heathrow nas noites de 22 e 23). Amsterdã 24 a 26/04, Bélgica 26 a 28/04, Milão 28/04 a 02/05, Londres 02 a 09/05 com Manchester e Edimburgo de trem (Oxford a decidir).';
+
+export const MILAN_LONDON: () => Leg[] = () => [
+  { id: uid(), date: '2027-05-02', from: 'Milão', to: 'Londres', mode: 'Avião', dep: '20:00', note: 'A comprar. Por volta das 20h.', booked: false },
+];
+
+/** Versão 3 (dez/2026): ida em 21/04, chegada em 22/04, Amsterdã em 2 dias, Itália definida. */
+function patchV3(db: DB): DB {
+  const done = db.patches || [];
+  if (done.includes('2027-v3')) return db;
+  const fresh = april2027Days();
+  const trips = db.trips.map(t => {
+    if (t.id !== 'eurotrip-2027') return t;
+    const old = t.days.filter(d => d.date >= '2027-05-03');
+    const days = [...fresh, ...old].map(d => (d.date >= '2027-05-04' && d.date <= '2027-05-07')
+      ? { ...d, note: [d.note, 'Atenção: Manchester está garantido; Edimburgo (2 noites) ou Oxford + Edimburgo (1 noite) ainda a decidir. Este dia pode mudar.'].filter(Boolean).join(' ') }
+      : d);
+    const otherLegs = t.legs.filter(l => l.date >= '2027-05-03' && l.date <= '2027-05-08');
+    const userStays = t.stays.filter(s => s.checkin >= '2027-04-26');
+    return {
+      ...t,
+      start: '2027-04-21',
+      cities: ['Londres', 'Amsterdã', 'Bruxelas', 'Bruges', 'Milão', 'Lago di Como', 'Lugano', 'Veneza', 'St. Moritz', 'Manchester', 'Edimburgo'],
+      days,
+      legs: legs2027([...MILAN_LONDON(), ...otherLegs]),
+      stays: [...stays2027().filter(s => s.checkin < '2027-04-26'), ...userStays],
+      checklist: [checklist2027(), ...t.checklist.filter(g => g.title !== CHECK_TITLE && g.title !== CHECK_V3)],
+      planNote: PLAN_NOTE,
+    };
+  });
+  return { ...db, trips, patches: [...done, '2027-v3'] };
+}
 
 /** Leva as novidades para quem já abriu o app (os dados ficam salvos no aparelho). */
 export function patch2027(db: DB): DB {
   const done = db.patches || [];
   if (done.includes('2027-reservas')) return db;
+  if (done.includes('2027-v3')) return { ...db, patches: [...done, '2027-reservas'] };
   const trips = db.trips.map(t => {
     if (t.id !== 'eurotrip-2027') return t;
     const fresh = april2027Days();
@@ -175,3 +210,5 @@ export function patch2027(db: DB): DB {
   });
   return { ...db, trips, patches: [...done, '2027-reservas'] };
 }
+
+export function patchAll(db: DB): DB { return patchV3(patch2027(db)); }
