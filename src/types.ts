@@ -60,6 +60,15 @@ export interface Leg {
   arrDate?: string;
   note?: string;
   booked?: boolean;
+  /** número do voo/trem (ex.: KL1000), empresa, preço e link da reserva */
+  number?: string;
+  company?: string;
+  price?: { value: number; currency: Currency };
+  link?: string;
+  conf?: string;
+  docId?: string;
+  fromCode?: string;
+  toCode?: string;
 }
 
 export interface Stay {
@@ -71,6 +80,9 @@ export interface Stay {
   q?: string;
   info: [string, string][];
   booked?: boolean;
+  link?: string;
+  conf?: string;
+  docId?: string;
 }
 
 export interface CheckItem { id: string; text: string; done: boolean }
@@ -103,6 +115,9 @@ export interface Trip {
   cityCovers?: Record<string, Cover>;
   purchases?: Purchase[];
   finance?: Finance;
+  eats?: Eat[];
+  /** planilha do Google ligada ao Financeiro */
+  sheet?: { id: string; at?: number; error?: string };
 }
 
 export interface SavedPlace extends PlaceRef {
@@ -157,9 +172,21 @@ export interface Expense {
   onTrip?: boolean;
   /** identificador da linha do extrato, para não importar duas vezes */
   ref?: string;
+  /** quem pagou e se divide meio a meio */
+  paidBy?: string;
+  split?: 'half' | 'own';
+  /** veio da planilha do Google */
+  src?: 'planilha';
+}
+export interface Settle { id: string; date: string; from: string; to: string; value: number; note?: string }
+
+/** Lugar para comer, com o voto de cada um. */
+export interface Eat {
+  id: string; name: string; city: string; note?: string; q?: string; geo?: Geo; placeId?: string; address?: string;
+  votes?: Record<string, 'up' | 'down' | 'love'>; by?: string; visited?: boolean; price?: string; ts: number;
 }
 export interface FxBuy { id: string; date: string; brl: number; amount: number; currency: Currency; where?: string }
-export interface Finance { expenses: Expense[]; fx: FxBuy[]; budget?: number }
+export interface Finance { expenses: Expense[]; fx: FxBuy[]; budget?: number; settles?: Settle[]; daily?: number }
 
 /** Busca de passagem salva, com os preços vistos em cada site. */
 export interface FlightSearch { id: string; from: string; to: string; out?: string; back?: string; adults: number; flex?: boolean; note?: string; prices: PricePoint[]; ts: number }
@@ -167,7 +194,7 @@ export interface FlightSearch { id: string; from: string; to: string; out?: stri
 /** Lista de desejos do casal: destinos e experiências para um dia. */
 export interface Wish { id: string; title: string; kind: 'destino' | 'experiência' | 'comida' | 'outro'; where?: string; priority: 1 | 2 | 3; when?: string; budget?: string; note?: string; url?: string; by?: string; done?: boolean; ts: number }
 
-export interface Settings { mapsKey: string; mapId: string; homeCity: string; homeTz: string; theme?: 'auto' | 'light' | 'dark'; spaceName?: string; people?: [string, string] }
+export interface Settings { mapsKey: string; mapId: string; homeCity: string; homeTz: string; theme?: 'auto' | 'light' | 'dark'; spaceName?: string; people?: [string, string]; emails?: Record<string, string>; flightKey?: string }
 
 /** Capa escolhida: foto do aparelho ou foto do Google de um lugar. */
 export type Cover = { kind: 'local'; id: string } | { kind: 'google'; q: string; idx: number };

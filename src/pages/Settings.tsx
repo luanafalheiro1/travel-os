@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { CheckCircle2, Download, Eye, EyeOff, KeyRound, Loader2, Upload } from 'lucide-react';
+import { CheckCircle2, Download, Eye, EyeOff, KeyRound, Loader2, Plane, Upload } from 'lucide-react';
 import { exportJSON, importJSON, resetDB, update, useDB } from '../lib/store';
 import { useMaps } from '../lib/gmaps';
 import { ConfirmDelete } from './trip/Tabs';
@@ -52,6 +52,22 @@ export default function Settings() {
             <li>No fim do teste grátis de 90 dias, clique em <b>Fazer upgrade</b> no Google Cloud, senão o mapa para de funcionar.</li>
           </ol>
           <p className="muted small">O que gasta cota: abrir mapas, buscar lugares, ver fotos e sugestões. As localizações encontradas ficam guardadas para não repetir buscas.</p>
+        </details>
+      </section>
+
+      <section className="card pad stack">
+        <h2 className="row"><Plane size={20} />Dados de voos (opcional)</h2>
+        <p className="muted small">Com esta chave, ao digitar o número do voo (ex.: KL1000) o app preenche aeroportos e horários e, perto do dia, mostra atraso, terminal e portão. O plano gratuito tem um limite mensal de consultas; para uso de vocês dois costuma bastar.</p>
+        <form className="row wrap" onSubmit={e => { e.preventDefault(); const v = (e.currentTarget.elements.namedItem('fk') as HTMLInputElement).value.trim(); update(d => { d.settings.flightKey = v || undefined; }); toast(v ? 'Chave de voos salva' : 'Chave de voos removida'); }}>
+          <input name="fk" type="password" defaultValue={db.settings.flightKey || ''} placeholder="Chave X-RapidAPI-Key" autoComplete="off" style={{ flex: '1 1 260px' }} />
+          <button className="btn">Salvar</button>{db.settings.flightKey && <span className="tag ok"><CheckCircle2 size={14} />Configurada</span>}
+        </form>
+        <details className="hours"><summary>Como conseguir a chave (5 minutos, grátis)</summary>
+          <ol className="plain-ol">
+            <li>Crie uma conta em <b>rapidapi.com</b> (dá para entrar com Google).</li>
+            <li>Procure <b>AeroDataBox</b>, abra a aba <i>Pricing</i> e assine o plano gratuito (Basic).</li>
+            <li>Na página da API, copie o valor de <b>X-RapidAPI-Key</b> e cole aqui.</li>
+          </ol>
         </details>
       </section>
 

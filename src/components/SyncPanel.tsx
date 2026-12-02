@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Cloud, CloudOff, Loader2, LogOut, RefreshCw, UserPlus } from 'lucide-react';
-import { invite, loginError, members, sendCode, signOut, syncConfigured, syncNow, useSync, verifyCode } from '../lib/sync';
+import { useMe } from '../lib/me';
+import { useDB } from '../lib/store';
+import { invite, loginError, signInGoogle, members, sendCode, signOut, syncConfigured, syncNow, useSync, verifyCode } from '../lib/sync';
 
 /** Ajustes > Sincronização: entrar com código por e-mail, convidar o Pedro e ver o estado. */
 export default function SyncPanel() {
@@ -12,6 +14,8 @@ export default function SyncPanel() {
   const [err, setErr] = useState(() => { const e = loginError(); return e ? 'O link de acesso não funcionou (' + e + '). Peça um novo.' : ''; });
   const [inv, setInv] = useState('');
   const [list, setList] = useState<{ email: string; pending?: boolean }[]>([]);
+  const [me, setMe] = useMe();
+  const db = useDB();
   const refresh = () => members().then(setList).catch(() => {});
   useEffect(() => { if (s.space) refresh(); }, [s.space]);
   const run = async (fn: () => Promise<void>) => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr(traduz((e as Error).message)); } setBusy(false); };
@@ -22,6 +26,8 @@ export default function SyncPanel() {
       <h2 className="row">{s.status === 'ok' ? <Cloud size={20} /> : <CloudOff size={20} />}Sincronização</h2>
       {s.status === 'signed-out' && <>
         <p className="muted">Entrem com o e-mail para que viagens, financeiro, recados, documentos e fotos fiquem iguais no celular de vocês dois. O app continua funcionando sem internet e sincroniza quando a conexão volta.</p>
+        <button className="btn google-btn" onClick={() => run(signInGoogle)} disabled={busy}><GoogleG />Entrar com Google</button>
+        <p className="muted small center">ou receba um link por e-mail</p>
         {step === 'email' ? (
           <form className="row wrap" onSubmit={e => { e.preventDefault(); run(async () => { await sendCode(email); setStep('code'); }); }}>
             <input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="seu e-mail" autoComplete="email" style={{ flex: '1 1 220px' }} />
@@ -54,6 +60,8 @@ export default function SyncPanel() {
           <button className="btn btn-sm" onClick={syncNow}><RefreshCw size={14} />Sincronizar agora</button>
         </div>
         <p className="small">Conectada como <b>{s.email}</b>.</p>
+        <div className="row wrap"><span className="small">Neste aparelho, quem usa é:</span>
+          <div className="seg">{(db.settings.people || ['Luana', 'Pedro']).map(p => <button key={p} className={me === p ? 'on' : ''} onClick={() => setMe(p)}>{p}</button>)}</div></div>
         <div className="stack-sm">
           <b>Quem participa</b>
           <ul className="plain-list">{list.map(m => <li key={m.email}>{m.email}{m.pending && <span className="muted small"> · convite pendente: é só entrar com esse e-mail</span>}</li>)}</ul>
@@ -74,4 +82,8 @@ function traduz(m: string) {
   if (/rate limit|security purposes/i.test(m)) return 'Muitos pedidos seguidos. Espere um minuto e tente de novo.';
   if (/fetch|network/i.test(m)) return 'Sem conexão com o servidor. Confira a internet.';
   return m;
+}
+
+function GoogleG() {
+  return <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>;
 }

@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, Check, CircleDashed, Coins, Pencil, Plus, Target, Trash2, Wallet, X } from 'lucide-react';
-import { updateTrip } from '../../lib/store';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowDownRight, ArrowUpRight, Check, CircleDashed, Coins, FileSpreadsheet, Loader2, Pencil, Plus, RefreshCw, Target, Trash2, Unlink, Wallet, X } from 'lucide-react';
+import { getDB, updateTrip, updateTrip as upTrip } from '../../lib/store';
 import { CURS, SYM, money, rate, useFx, useRateOn, type Cur, type Fx } from '../../lib/fx';
 import { cls, fmtDM, today, uid } from '../../lib/util';
 import type { Expense, ExpenseCat, Finance as Fin, FxBuy, Trip } from '../../types';
 import { OnTrip } from './OnTrip';
+import { getMe } from '../../lib/me';
+import { sheetId, syncSheet } from '../../lib/sheet';
 
 export const CATS: { id: ExpenseCat; label: string; color: string; emoji: string }[] = [
   { id: 'passagem', label: 'Passagens', color: '#C2577A', emoji: '✈️' },
@@ -82,7 +84,7 @@ export default function Finance({ t }: { t: Trip }) {
     <div className={cls('fin-row', e.status)}>
       <button className={cls('st', e.status)} onClick={() => save(f => { const x = f.expenses.find(y => y.id === e.id); if (x) x.status = x.status === 'pago' ? 'previsto' : 'pago'; })}
         aria-label={`${e.name}: ${e.status}. Tocar para trocar`}>{e.status === 'pago' ? <><Check size={13} />Pago</> : <><CircleDashed size={13} />Previsto</>}</button>
-      <div className="fin-name"><b>{e.name}</b><small className="muted">{[e.date && fmtDM(e.date), e.cat !== 'passeio' && e.city, e.via, e.note].filter(Boolean).join(' · ')}</small></div>
+      <div className="fin-name"><b>{e.name}</b><small className="muted">{[e.date && fmtDM(e.date), e.cat !== 'passeio' && e.city, e.paidBy && `pago por ${e.paidBy}${e.split === 'own' ? ' (só dele/dela)' : ''}`, e.via, e.note].filter(Boolean).join(' · ')}</small></div>
       <div className="fin-val">
         {e.currency !== 'BRL' && <span className="mono">{money(e.value, e.currency)}</span>}
         <b>{reais(v)}</b>
@@ -127,6 +129,9 @@ export default function Finance({ t }: { t: Trip }) {
           </ul>
         </div>
       </section>
+
+      <SheetCard t={t} />
+      <Balance fin={fin} rows={rows} save={save} />
 
       {foreign.length > 0 && (
         <section className="fin-wallet">
@@ -255,14 +260,14 @@ function BuyForm({ onSave }: { onSave: (b: FxBuy) => void }) {
 function ExpenseForm({ e, t, onClose, save }: { e: Expense | null; t: Trip; onClose: () => void; save: (fn: (f: Fin) => void) => void }) {
   const [f, setF] = useState({
     name: e?.name || '', cat: e?.cat || 'passeio' as ExpenseCat, value: e ? String(e.value).replace('.', ',') : '', currency: (e?.currency || 'EUR') as Cur,
-    date: e?.date || '', status: e?.status || 'previsto' as Expense['status'], brl: e?.brl ? String(e.brl).replace('.', ',') : '', note: e?.note || '', city: e?.city || '', via: e?.via || '',
+    date: e?.date || '', status: e?.status || 'previsto' as Expense['status'], brl: e?.brl ? String(e.brl).replace('.', ',') : '', note: e?.note || '', city: e?.city || '', via: e?.via || '', paidBy: e ? (e.paidBy || '') : getMe(), split: e?.split || 'half' as 'half' | 'own',
   });
   const v = num(f.value);
   return (
     <div className="modal-wrap" onClick={onClose}>
       <form className="modal card" onClick={x => x.stopPropagation()} onSubmit={x => {
         x.preventDefault(); if (!f.name.trim() || !(v > 0)) return;
-        const data: Expense = { id: e?.id || uid(), name: f.name.trim(), cat: f.cat, value: v, currency: f.currency, date: f.date || undefined, status: f.status, brl: f.currency !== 'BRL' && num(f.brl) > 0 ? num(f.brl) : undefined, note: f.note || undefined, purchaseId: e?.purchaseId, city: f.city.trim() || undefined, via: f.via || undefined };
+        const data: Expense = { id: e?.id || uid(), name: f.name.trim(), cat: f.cat, value: v, currency: f.currency, date: f.date || undefined, status: f.status, brl: f.currency !== 'BRL' && num(f.brl) > 0 ? num(f.brl) : undefined, note: f.note || undefined, purchaseId: e?.purchaseId, city: f.city.trim() || undefined, via: f.via || undefined, paidBy: f.paidBy || undefined, split: f.paidBy ? f.split : undefined, src: e?.src, onTrip: e?.onTrip, ref: e?.ref };
         save(fin => { const k = fin.expenses.findIndex(y => y.id === data.id); if (k >= 0) fin.expenses[k] = data; else fin.expenses.push(data); });
         onClose();
       }}>
@@ -278,6 +283,8 @@ function ExpenseForm({ e, t, onClose, save }: { e: Expense | null; t: Trip; onCl
         {f.currency !== 'BRL' && <label className="f">Quanto saiu em reais (opcional, se pagaram no cartão)<input inputMode="decimal" value={f.brl} onChange={x => setF({ ...f, brl: x.target.value })} placeholder="Deixe vazio para usar o CET ou o câmbio do dia" /></label>}
         <div className="grid2">
           <label className="f">Cidade<input list="fin-cities" value={f.city} onChange={x => setF({ ...f, city: x.target.value })} maxLength={60} placeholder="Ex.: Amsterdã" /></label>
+          <label className="f">Quem pagou<div className="seg">{[...(t.travelers && t.travelers < 2 ? [] : ['Luana', 'Pedro']), ''].map(p => <button type="button" key={p || 'x'} className={f.paidBy === p ? 'on' : ''} onClick={() => setF({ ...f, paidBy: p })}>{p || 'Não sei'}</button>)}</div></label>
+          {f.paidBy && <label className="f">Dividir<div className="seg"><button type="button" className={f.split === 'half' ? 'on' : ''} onClick={() => setF({ ...f, split: 'half' })}>Meio a meio</button><button type="button" className={f.split === 'own' ? 'on' : ''} onClick={() => setF({ ...f, split: 'own' })}>Só de {f.paidBy}</button></div></label>}
           <label className="f">Pago com<input list="fin-via" value={f.via} onChange={x => setF({ ...f, via: x.target.value })} maxLength={40} placeholder="Wise, Revolut, dinheiro…" /></label>
         </div>
         <datalist id="fin-cities">{[...new Set(t.days.map(d => d.city).filter(Boolean))].map(c => <option key={c} value={c} />)}</datalist>
@@ -314,5 +321,77 @@ function FxSummary({ fin }: { fin: Fin }) {
         );
       })}
     </div>
+  );
+}
+
+/** Saldo entre os dois: quem pagou o quê e quanto um deve ao outro. */
+function Balance({ fin, rows, save }: { fin: Fin; rows: { e: Expense; v: number }[]; save: (fn: (f: Fin) => void) => void }) {
+  const [A, B] = ['Luana', 'Pedro'];
+  const shared = rows.filter(r => r.e.paidBy && r.e.status === 'pago');
+  if (!shared.length && !(fin.settles || []).length) return (
+    <section className="card pad bal empty"><b>Saldo entre vocês</b><p className="muted small">Ao lançar um gasto, escolham "Quem pagou". O app soma e mostra quem deve quanto, como no Wanderlog. Os gastos antigos sem essa informação ficam de fora.</p></section>
+  );
+  let aOwesB = 0; const paid: Record<string, number> = { [A]: 0, [B]: 0 };
+  shared.forEach(({ e, v }) => {
+    paid[e.paidBy!] = (paid[e.paidBy!] || 0) + v;
+    if (e.split !== 'own') aOwesB += e.paidBy === B ? v / 2 : e.paidBy === A ? -v / 2 : 0;
+  });
+  (fin.settles || []).forEach(s => { aOwesB += s.from === A ? -s.value : s.value; });
+  const debtor = aOwesB > 0.5 ? A : aOwesB < -0.5 ? B : '';
+  const creditor = debtor === A ? B : A;
+  const amt = Math.abs(aOwesB);
+  return (
+    <section className="card pad bal stack-sm">
+      <div className="row wrap"><b>Saldo entre vocês</b><span className="sp" /><small className="muted">{A} pagou {reais0(paid[A])} · {B} pagou {reais0(paid[B])}</small></div>
+      {debtor ? <p className="bal-big"><b>{debtor}</b> deve <b>{reais(amt)}</b> para <b>{creditor}</b></p> : <p className="bal-big ok">Tudo certo, ninguém deve nada 🎉</p>}
+      {debtor && <button className="btn btn-sm" style={{ alignSelf: 'start' }} onClick={() => save(f => { f.settles = [...(f.settles || []), { id: uid(), date: today(), from: debtor, to: creditor, value: Math.round(amt * 100) / 100 }]; })}><Check size={14} />Marcar como acertado</button>}
+      {(fin.settles || []).length > 0 && <details className="small"><summary className="muted">Acertos ({fin.settles!.length})</summary>
+        <ul className="price-log">{[...fin.settles!].reverse().map(s => <li key={s.id}><span className="mono">{fmtDM(s.date)}</span><b>{reais(s.value)}</b><span className="muted">{s.from} → {s.to}</span>
+          <button className="icon-btn" aria-label="Apagar acerto" onClick={() => save(f => { f.settles = (f.settles || []).filter(x => x.id !== s.id); })}><X size={13} /></button></li>)}</ul></details>}
+    </section>
+  );
+}
+
+/** Planilha do Google ligada ao Financeiro: verde = pago. */
+function SheetCard({ t }: { t: Trip }) {
+  const [url, setUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [ask, setAsk] = useState(false);
+  const run = async (tr: Trip) => { setBusy(true); setMsg(''); try { const r = await syncSheet(tr); setMsg(`${r.n} gastos e ${r.fx} compras de moeda atualizados da planilha.`); } catch (e) { setMsg((e as Error).message); } setBusy(false); };
+  // atualiza sozinho ao abrir, se a última leitura tiver mais de 10 minutos
+  useEffect(() => { if (t.sheet?.id && navigator.onLine && (!t.sheet.at || Date.now() - t.sheet.at > 6e5)) run(t); }, [t.id]);
+  const link = (replace: boolean) => {
+    const id = sheetId(url); if (!id) { setMsg('Cole o link da planilha do Google.'); return; }
+    upTrip(t.id, tr => {
+      tr.sheet = { id };
+      if (replace && tr.finance) {
+        tr.finance.expenses.forEach(e => { if (!e.onTrip && !e.purchaseId && !e.src) e.src = 'planilha'; });
+        tr.finance.fx.forEach(x => { if (!x.where) x.where = 'planilha'; });
+      }
+    });
+    setAsk(false); setUrl('');
+    setTimeout(() => { const tr = getDB().trips.find(x => x.id === t.id); if (tr) run(tr); }, 50);
+  };
+  if (!t.sheet?.id) return (
+    <section className="card pad stack-sm sheet-card">
+      <div className="row"><FileSpreadsheet size={20} /><b>Ligar uma planilha do Google</b></div>
+      <p className="muted small">O que vocês lançarem na planilha entra aqui sozinho. Células verdes viram "Pago". A planilha precisa estar em Compartilhar: "Qualquer pessoa com o link: Leitor".</p>
+      <div className="row wrap"><input value={url} onChange={e => setUrl(e.target.value)} placeholder="Cole o link da planilha" style={{ flex: '1 1 260px' }} />
+        <button className="btn btn-primary btn-sm" onClick={() => { if (!sheetId(url)) { setMsg('Cole o link da planilha do Google.'); return; } setAsk(true); }}>Ligar</button></div>
+      {ask && <div className="note-box small stack-sm"><span>Os gastos que já estão aqui e não foram lançados durante a viagem (nem pela aba Compras) vão ser trocados pelos da planilha, para não ficarem em dobro. Os lançados na viagem ficam.</span>
+        <div className="row"><button className="btn btn-sm btn-primary" onClick={() => link(true)}>Pode trocar</button><button className="btn btn-sm" onClick={() => link(false)}>Não, só somar</button><button className="btn btn-sm btn-ghost" onClick={() => setAsk(false)}>Cancelar</button></div></div>}
+      {msg && <p className="small err">{msg}</p>}
+    </section>
+  );
+  return (
+    <section className="card pad sheet-card row wrap">
+      <FileSpreadsheet size={20} />
+      <div style={{ flex: 1, minWidth: 180 }}><b>Planilha ligada</b><br /><small className="muted">{busy ? 'Lendo a planilha…' : t.sheet.at ? `Atualizada às ${new Date(t.sheet.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} de ${new Date(t.sheet.at).toLocaleDateString('pt-BR')}` : 'Ainda não lida'}</small>
+        {(msg || t.sheet.error) && <><br /><small className={t.sheet.error && !msg ? 'err' : 'muted'}>{msg || t.sheet.error}</small></>}</div>
+      <a className="btn btn-sm" href={`https://docs.google.com/spreadsheets/d/${t.sheet.id}/edit`} target="_blank" rel="noopener">Abrir</a>
+      <button className="btn btn-sm btn-primary" onClick={() => run(t)} disabled={busy}>{busy ? <Loader2 className="spin" size={14} /> : <RefreshCw size={14} />}Atualizar</button>
+      <button className="icon-btn sm" title="Desligar a planilha" aria-label="Desligar a planilha" onClick={() => upTrip(t.id, tr => { tr.sheet = undefined; })}><Unlink size={14} /></button>
+    </section>
   );
 }

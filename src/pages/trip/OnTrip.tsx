@@ -7,6 +7,8 @@ import { cls, diffDays, fmtDM, norm, today, uid } from '../../lib/util';
 import type { Expense, ExpenseCat, Finance as Fin, Trip } from '../../types';
 import { CATS, inBRL, reais } from './Finance';
 import { guessCat } from '../Spend';
+import { getMe } from '../../lib/me';
+import { updateTrip as upd } from '../../lib/store';
 
 const DAILY: ExpenseCat[] = ['comida', 'transporte', 'compras', 'passeio', 'outros'];
 
@@ -29,6 +31,9 @@ export function OnTrip({ t, fin, fx }: { t: Trip; fin: Fin; fx: Fx | null }) {
   const max = Math.max(1, ...byCat.map(x => x.v));
   const vias = [...new Set(list.map(e => e.via || 'Sem conta'))].map(v => ({ v, n: rows.filter(r => (r.e.via || 'Sem conta') === v).reduce((s, r) => s + r.v, 0) }));
   const todayTotal = rows.filter(r => r.e.date === td).reduce((s, r) => s + r.v, 0);
+  const todayEur = list.filter(e => e.date === td && e.currency === 'EUR').reduce((s, e) => s + e.value, 0);
+  const goal = fin.daily;
+  const [editGoal, setEditGoal] = useState(false);
 
   return (
     <section className="card pad stack ontrip">
@@ -44,6 +49,19 @@ export function OnTrip({ t, fin, fx }: { t: Trip; fin: Fin; fx: Fx | null }) {
         {during && <div><small>Hoje</small><b>{reais(todayTotal)}</b><span className="muted small">média {reais(elapsed ? total / elapsed : 0)} por dia</span></div>}
         <div><small>Euros disponíveis</small><b className={avail < 0 ? 'bad' : ''}>{money(Math.max(avail, 0), 'EUR')}</b><span className="muted small">{avail < 0 ? `faltam ${money(-avail, 'EUR')}` : 'comprados menos gastos pagos'}</span></div>
         {during && left > 0 && avail > 0 && <div><small>Dá para gastar por dia</small><b>{money(Math.floor(avail / left), 'EUR')}</b><span className="muted small">nos {left} dias que faltam</span></div>}
+      </div>
+      <div className="ot-goal">
+        {editGoal ? (
+          <form className="row" onSubmit={e => { e.preventDefault(); const v = parseFloat((e.currentTarget.elements.namedItem('g') as HTMLInputElement).value.replace(',', '.')); upd(t.id, tr => { tr.finance = tr.finance || { expenses: [], fx: [] }; tr.finance.daily = v > 0 ? v : undefined; }); setEditGoal(false); }}>
+            <span className="small">Meta por dia €</span><input name="g" inputMode="decimal" defaultValue={goal || 100} style={{ width: 90 }} autoFocus /><button className="btn btn-sm btn-primary">Salvar</button>
+          </form>
+        ) : goal ? (
+          <button className="ot-goal-b" onClick={() => setEditGoal(true)} title="Editar meta">
+            <span className="small">Hoje: <b>{money(todayEur, 'EUR')}</b> de {money(goal, 'EUR')} por dia</span>
+            <span className={cls('ot-bar', todayEur > goal && 'over')}><i style={{ width: `${Math.min(100, (todayEur / goal) * 100)}%` }} /></span>
+            {todayEur > goal && <small className="bad">Passou {money(todayEur - goal, 'EUR')} da meta de hoje</small>}
+          </button>
+        ) : <button className="btn btn-sm btn-ghost" onClick={() => setEditGoal(true)}>Definir meta de gasto por dia (ex.: € 100)</button>}
       </div>
       {byCat.length > 0 && (
         <div className="ot-cats">{byCat.sort((a, b) => b.v - a.v).map(x => (
@@ -165,7 +183,7 @@ function StatementImport({ t, fin, onClose }: { t: Trip; fin: Fin; onClose: () =
     updateTrip(t.id, tr => {
       tr.finance = tr.finance || { expenses: [], fx: [] };
       picked.forEach(l => tr.finance!.expenses.push({
-        id: uid(), cat: l.cat, name: l.desc, value: l.value, currency: l.currency, date: l.date, status: 'pago', onTrip: true, ref: l.ref, via: via || undefined,
+        id: uid(), cat: l.cat, name: l.desc, value: l.value, currency: l.currency, date: l.date, status: 'pago', onTrip: true, ref: l.ref, via: via || undefined, paidBy: getMe(), split: 'half',
         city: t.days.find(d => d.date === l.date)?.city,
       } as Expense));
     });

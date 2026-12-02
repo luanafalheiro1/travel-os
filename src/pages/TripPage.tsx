@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom';
-import { FileText, History, Wallet, ImagePlus, ShoppingBag, ArrowLeft, BedDouble, CalendarDays, CheckCircle2, CircleDashed, ClipboardList, Copy, Lightbulb, Map as MapIcon, NotebookPen, Pencil, Plane, Route, Ticket, Users, X } from 'lucide-react';
+import { FileText, History, UtensilsCrossed, Wallet, ImagePlus, ShoppingBag, ArrowLeft, BedDouble, CalendarDays, CheckCircle2, CircleDashed, ClipboardList, Copy, Lightbulb, Map as MapIcon, NotebookPen, Pencil, Plane, Route, Ticket, Users, X } from 'lucide-react';
 import { update, updateTrip, useDB } from '../lib/store';
 import { useMaps } from '../lib/gmaps';
 import { cityInfo, flag } from '../data/cities';
@@ -12,6 +12,7 @@ import Documents from './trip/Documents';
 import Purchases from './trip/Purchases';
 import Retro from './trip/Retro';
 import Finance from './trip/Finance';
+import Eats from './trip/Eats';
 import Itinerary, { dayRouteLinks } from './trip/Itinerary';
 import { Bookings, Checklist, ConfirmDelete, Journal, TripCalendar, TripMap, Tips } from './trip/Tabs';
 import { STATUS_COLOR, nightsCovered, tripCountries } from './Home';
@@ -22,6 +23,7 @@ const TABS = [
   { id: 'geral', label: 'Visão geral', icon: ClipboardList },
   { id: 'roteiro', label: 'Roteiro', icon: Route },
   { id: 'financeiro', label: 'Financeiro', icon: Wallet },
+  { id: 'comer', label: 'Onde comer', icon: UtensilsCrossed },
   { id: 'calendario', label: 'Calendário', icon: CalendarDays },
   { id: 'mapa', label: 'Mapa', icon: MapIcon },
   { id: 'reservas', label: 'Reservas', icon: Ticket },
@@ -80,6 +82,7 @@ export default function TripPage() {
       {tab === 'compras' && <Purchases t={t} />}
       {tab === 'retro' && <Retro t={t} />}
       {tab === 'financeiro' && <Finance t={t} />}
+      {tab === 'comer' && <Eats t={t} />}
       {edit && <EditTrip t={t} onClose={() => setEdit(false)} />}
       {cover && <CoverPicker trip={t} title={`Capa da ${t.name}`} q={t.coverQuery || cityInfo(t.cities[0])?.q || t.name} current={t.cover}
         onPick={c => updateTrip(t.id, tr => { if (c) tr.cover = c; else delete tr.cover; })} onClose={() => setCover(false)} />}

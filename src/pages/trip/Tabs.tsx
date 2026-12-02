@@ -1,11 +1,13 @@
 import { Fragment, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BedDouble, Camera, Check, ImagePlus, Loader2, LocateFixed, Plane, Plus, Trash2, X } from 'lucide-react';
-import { deletePhotoBlob, photoDate, savePhotoBlob, shrinkImage, update, updateTrip, useDB } from '../../lib/store';
+import { BedDouble, Camera, Check, ExternalLink, FileText, ImagePlus, Loader2, LocateFixed, Plane, Plus, Radar, Search, Trash2, X } from 'lucide-react';
+import { docURL, deletePhotoBlob, photoDate, savePhotoBlob, shrinkImage, update, updateTrip, useDB } from '../../lib/store';
 import { useMaps } from '../../lib/gmaps';
 import { cityInfo } from '../../data/cities';
 import { MO, addDays, cls, diffDays, fmtDM, fmtShort, gmPlace, pd, today, uid } from '../../lib/util';
-import type { Item, Leg, Stay, Trip } from '../../types';
+import type { Currency, Item, Leg, Stay, Trip } from '../../types';
+import { lookupFlight, type FlightInfo } from '../../lib/flights';
+import { money } from '../../lib/fx';
 import GMap, { type MapMarker } from '../../components/GMap';
 import { GPhoto, LocalPhoto, longDate } from '../../components/bits';
 import { PlaceDrawer } from '../../components/places';
@@ -114,10 +116,11 @@ export function Bookings({ t }: { t: Trip }) {
                 <b>{s.name}</b>
                 <small className="muted">{s.city}</small>
                 <small>{fmtDM(s.checkin)} → {fmtDM(s.checkout)} · {diffDays(s.checkin, s.checkout)} {diffDays(s.checkin, s.checkout) === 1 ? 'noite' : 'noites'}</small>
-                <dl className="kv">{s.info.map(([k, v], n) => <Fragment key={n}><dt>{k}</dt><dd>{v}</dd></Fragment>)}</dl>
+                <dl className="kv">{s.info.map(([k, v], n) => <Fragment key={n}><dt>{k}</dt><dd>{v}</dd></Fragment>)}{s.conf && <><dt>Confirmação</dt><dd className="mono">{s.conf}</dd></>}</dl>
                 <div className="row">
                   <span className={'tag ' + (s.booked ? 'ok' : 'warn')}>{s.booked ? <><Check size={13} />Reservado</> : 'A reservar'}</span>
                   <span className="sp" />
+                  <RefButtons r={s} />
                   <a className="btn btn-sm" href={gmPlace(s.q || `${s.name} ${s.city}`)} target="_blank" rel="noopener">Maps</a>
                   <button className="btn btn-sm" onClick={() => setEditStay(s)}>Editar</button>
                 </div>
@@ -131,13 +134,22 @@ export function Bookings({ t }: { t: Trip }) {
       <section className="card pad stack">
         <div className="row"><h2>Transportes</h2><span className="sp" /><button className="btn btn-sm btn-primary" onClick={() => setEditLeg({ id: uid(), date: t.start, from: '', to: '', mode: 'Avião' })}><Plus size={15} />Trajeto</button></div>
         {t.legs.map(l => (
-          <button key={l.id} className="leg" onClick={() => setEditLeg(l)}>
-            <span className="leg-ic"><Plane size={18} /></span>
-            <span className="leg-pt"><b>{l.dep || '—'}</b><small>{fmtShort(l.date)}</small><small>{l.from}</small></span>
-            <span className="leg-line"><small>{l.mode}</small><i /></span>
-            <span className="leg-pt right"><b>{l.arr || '—'}</b><small>{fmtShort(l.arrDate || l.date)}</small><small>{l.to}</small></span>
-            <span className={'tag ' + (l.booked ? 'ok' : 'warn')}>{l.booked ? 'Comprado' : 'Pendente'}</span>
-          </button>
+          <div key={l.id} className="leg-wrap">
+            <button className="leg" onClick={() => setEditLeg(l)}>
+              <span className="leg-ic"><Plane size={18} /></span>
+              <span className="leg-pt"><b>{l.dep || '—'}</b><small>{fmtShort(l.date)}</small><small>{l.from}{l.fromCode ? ` (${l.fromCode})` : ''}</small></span>
+              <span className="leg-line"><small>{[l.mode, l.number, l.company].filter(Boolean).join(' · ')}</small><i /></span>
+              <span className="leg-pt right"><b>{l.arr || '—'}</b><small>{fmtShort(l.arrDate || l.date)}</small><small>{l.to}{l.toCode ? ` (${l.toCode})` : ''}</small></span>
+              <span className={'tag ' + (l.booked ? 'ok' : 'warn')}>{l.booked ? 'Comprado' : 'Pendente'}</span>
+            </button>
+            <div className="leg-extra">
+              {l.price && <span className="muted small">{money(l.price.value, l.price.currency)}</span>}
+              {l.conf && <span className="muted small mono">Conf. {l.conf}</span>}
+              <LiveStatus l={l} />
+              <span className="sp" />
+              <RefButtons r={l} />
+            </div>
+          </div>
         ))}
         {!t.legs.length && <p className="muted">Nenhum trajeto cadastrado.</p>}
       </section>
@@ -163,7 +175,7 @@ function StayForm({ t, s, onClose }: { t: Trip; s: Stay; onClose: () => void }) 
     e.preventDefault();
     if (f.checkout <= f.checkin) return;
     const info = f.infoText.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const k = l.indexOf(':'); return (k > 0 ? [l.slice(0, k).trim(), l.slice(k + 1).trim()] : ['Obs.', l]) as [string, string]; });
-    const st: Stay = { id: s.id, city: f.city, name: f.name, checkin: f.checkin, checkout: f.checkout, q: f.q || undefined, booked: f.booked, info };
+    const st: Stay = { id: s.id, city: f.city, name: f.name, checkin: f.checkin, checkout: f.checkout, q: f.q || undefined, booked: f.booked, info, link: f.link, conf: f.conf, docId: f.docId };
     updateTrip(t.id, tr => { const k = tr.stays.findIndex(x => x.id === s.id); if (k >= 0) tr.stays[k] = st; else tr.stays.push(st); tr.stays.sort((a, b) => a.checkin.localeCompare(b.checkin)); });
     onClose();
   };
@@ -177,7 +189,7 @@ function StayForm({ t, s, onClose }: { t: Trip; s: Stay; onClose: () => void }) 
         <label className="f">Check-out<input id="st-out" type="date" required value={f.checkout} min={addDays(f.checkin, 1)} onChange={e => setF({ ...f, checkout: e.target.value })} /></label></div>
       <label className="f">Endereço ou nome para o mapa<input id="st-q" maxLength={160} value={f.q || ''} onChange={e => setF({ ...f, q: e.target.value })} placeholder="Ex.: Hotel X, Rua Y 10, Roma" /></label>
       <label className="f">Detalhes (um por linha, “Rótulo: valor”)<textarea id="st-info" rows={5} maxLength={2000} value={f.infoText} onChange={e => setF({ ...f, infoText: e.target.value })} placeholder={'Check-in: 15h\nValor: € 420\nCancelamento: grátis até 10/04'} /></label>
-      <p className="muted small">Não guarde aqui números de reserva ou dados de pagamento se for compartilhar a viagem.</p>
+      <RefFields t={t} f={f} setF={x => setF({ ...f, ...x })} />
       <label className="row"><input type="checkbox" checked={!!f.booked} onChange={e => setF({ ...f, booked: e.target.checked })} /> Já está reservado</label>
       <div className="row">{exists && <button type="button" className="btn danger" onClick={() => { updateTrip(t.id, tr => { tr.stays = tr.stays.filter(x => x.id !== s.id); }); onClose(); }}><Trash2 size={15} />Excluir</button>}<span className="sp" /><button className="btn btn-primary">Salvar</button></div>
     </form></div>
@@ -186,11 +198,22 @@ function StayForm({ t, s, onClose }: { t: Trip; s: Stay; onClose: () => void }) 
 
 function LegForm({ t, l, onClose }: { t: Trip; l: Leg; onClose: () => void }) {
   const [f, setF] = useState({ ...l });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
   const exists = t.legs.some(x => x.id === l.id);
   const set = (k: keyof Leg) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value || undefined });
   const save = (e: React.FormEvent) => {
     e.preventDefault();
-    updateTrip(t.id, tr => { const k = tr.legs.findIndex(x => x.id === l.id); if (k >= 0) tr.legs[k] = f; else tr.legs.push(f); tr.legs.sort((a, b) => (a.date + (a.dep || '')).localeCompare(b.date + (b.dep || ''))); });
+    updateTrip(t.id, tr => {
+      const k = tr.legs.findIndex(x => x.id === l.id); if (k >= 0) tr.legs[k] = f; else tr.legs.push(f); tr.legs.sort((a, b) => (a.date + (a.dep || '')).localeCompare(b.date + (b.dep || '')));
+      // o preço do trajeto entra (ou é atualizado) no Financeiro
+      if (f.price) {
+        tr.finance = tr.finance || { expenses: [], fx: [] };
+        const ref = 'leg:' + f.id; const e = tr.finance.expenses.find(x => x.ref === ref);
+        const data = { cat: (f.mode === 'Avião' ? 'transporte' : 'transporte') as 'transporte', name: `${f.mode} ${f.from} → ${f.to}${f.number ? ' (' + f.number + ')' : ''}`, value: f.price.value, currency: f.price.currency, date: f.date, status: (f.booked ? 'pago' : 'previsto') as 'pago' | 'previsto', ref };
+        if (e) Object.assign(e, data); else tr.finance.expenses.push({ id: uid(), ...data });
+      }
+    });
     onClose();
   };
   return (
@@ -201,6 +224,22 @@ function LegForm({ t, l, onClose }: { t: Trip; l: Leg; onClose: () => void }) {
         <label className="f">Data<input id="lg-date" type="date" required value={f.date} onChange={set('date')} /></label></div>
       <div className="grid2"><label className="f">Saída<input id="lg-dep" type="time" value={f.dep || ''} onChange={set('dep')} /></label><label className="f">Chegada<input id="lg-arr" type="time" value={f.arr || ''} onChange={set('arr')} /></label></div>
       <label className="f">Chega em outro dia?<input id="lg-arrd" type="date" value={f.arrDate || ''} onChange={set('arrDate')} /></label>
+      <div className="grid2">
+        <label className="f">Nº do voo ou trem<span className="row"><input id="lg-num" maxLength={12} value={f.number || ''} onChange={e => setF({ ...f, number: e.target.value.toUpperCase() || undefined })} placeholder="Ex.: KL1000" />
+          {f.mode === 'Avião' && <button type="button" className="btn btn-sm" disabled={!f.number || !f.date || busy} onClick={async () => {
+            setBusy(true); setErr('');
+            try { const x = await lookupFlight(f.number!, f.date); setF(v => ({ ...v, from: v.from || x.from || v.from, to: v.to || x.to || v.to, fromCode: x.fromCode, toCode: x.toCode, dep: x.dep || v.dep, arr: x.arr || v.arr, arrDate: x.arrDate && x.arrDate !== v.date ? x.arrDate : v.arrDate, company: x.company || v.company })); }
+            catch (e2) { setErr((e2 as Error).message); }
+            setBusy(false);
+          }}>{busy ? <Loader2 className="spin" size={14} /> : <Search size={14} />}Buscar</button>}</span></label>
+        <label className="f">Empresa<input id="lg-co" maxLength={60} value={f.company || ''} onChange={set('company')} placeholder="KLM, ITA, Eurostar…" /></label>
+      </div>
+      {err && <p className="err small">{err}</p>}
+      <div className="grid2">
+        <label className="f">Preço total<input inputMode="decimal" value={f.price ? String(f.price.value).replace('.', ',') : ''} onChange={e => { const n = parseFloat(e.target.value.replace(/\./g, '').replace(',', '.')); setF({ ...f, price: n > 0 ? { value: n, currency: f.price?.currency || 'BRL' } : undefined }); }} placeholder="Ex.: 1331,53" /></label>
+        <label className="f">Moeda<select value={f.price?.currency || 'BRL'} onChange={e => setF({ ...f, price: f.price ? { ...f.price, currency: e.target.value as Currency } : undefined })}>{['BRL', 'EUR', 'GBP', 'CHF', 'USD'].map(c => <option key={c}>{c}</option>)}</select></label>
+      </div>
+      <RefFields t={t} f={f} setF={x => setF({ ...f, ...x })} />
       <label className="f">Observação<input id="lg-note" maxLength={200} value={f.note || ''} onChange={set('note')} /></label>
       <label className="row"><input type="checkbox" checked={!!f.booked} onChange={e => setF({ ...f, booked: e.target.checked })} /> Já está comprado</label>
       <div className="row">{exists && <button type="button" className="btn danger" onClick={() => { updateTrip(t.id, tr => { tr.legs = tr.legs.filter(x => x.id !== l.id); }); onClose(); }}><Trash2 size={15} />Excluir</button>}<span className="sp" /><button className="btn btn-primary">Salvar</button></div>
@@ -352,3 +391,40 @@ export function Tips({ t }: { t: Trip }) {
   );
 }
 
+
+/* ---------- link, nº de confirmação e PDF ligado à reserva ---------- */
+function RefFields({ t, f, setF }: { t: Trip; f: { link?: string; conf?: string; docId?: string }; setF: (x: { link?: string; conf?: string; docId?: string }) => void }) {
+  const db = useDB();
+  const docs = (db.docs || []).filter(d => d.trip === t.id);
+  return (
+    <>
+      <div className="grid2">
+        <label className="f">Nº de confirmação<input maxLength={40} value={f.conf || ''} onChange={e => setF({ conf: e.target.value || undefined })} placeholder="Fica só na conta de vocês" /></label>
+        <label className="f">PDF da reserva<select value={f.docId || ''} onChange={e => setF({ docId: e.target.value || undefined })}><option value="">Nenhum</option>{docs.map(d => <option key={d.id} value={d.id}>{d.title}</option>)}</select></label>
+      </div>
+      <label className="f">Link da reserva<input type="url" maxLength={500} value={f.link || ''} onChange={e => setF({ link: e.target.value || undefined })} placeholder="Booking, Omio, companhia aérea…" /></label>
+      {!docs.length && <p className="muted small">Para ligar um PDF, envie antes na aba Documentos.</p>}
+    </>
+  );
+}
+
+function RefButtons({ r }: { r: { link?: string; docId?: string } }) {
+  return (
+    <>
+      {r.docId && <button className="btn btn-sm" onClick={async e => { e.stopPropagation(); const u = await docURL(r.docId!); if (u) window.open(u, '_blank'); }}><FileText size={14} />PDF</button>}
+      {r.link && <a className="btn btn-sm" href={r.link} target="_blank" rel="noopener" onClick={e => e.stopPropagation()}><ExternalLink size={14} />Reserva</a>}
+    </>
+  );
+}
+
+/** Perto do dia do voo (de 1 dia antes até o dia seguinte), mostra atraso, terminal e portão. */
+function LiveStatus({ l }: { l: Leg }) {
+  const db = useDB();
+  const [info, setInfo] = useState<FlightInfo | null>(null);
+  const [busy, setBusy] = useState(false);
+  const d = diffDays(today(), l.date);
+  if (l.mode !== 'Avião' || !l.number || !db.settings.flightKey || d < -1 || d > 1) return null;
+  if (!info) return <button className="btn btn-sm btn-ghost" disabled={busy} onClick={async () => { setBusy(true); try { setInfo(await lookupFlight(l.number!, l.date)); } catch { /* sem dados */ } setBusy(false); }}>{busy ? <Loader2 className="spin" size={14} /> : <Radar size={14} />}Status do voo</button>;
+  const late = info.depActual && l.dep && info.depActual > l.dep;
+  return <span className={'tag ' + (info.status === 'Cancelado' ? 'bad' : late ? 'warn' : 'ok')}>{info.status}{late ? ` · sai ${info.depActual}` : ''}{info.fromTerminal ? ` · T${info.fromTerminal}` : ''}{info.fromGate ? ` · portão ${info.fromGate}` : ''}</span>;
+}

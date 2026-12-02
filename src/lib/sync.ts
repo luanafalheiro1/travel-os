@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { createClient, type SupabaseClient, type Session } from '@supabase/supabase-js';
 import { get as idbGet, set as idbSet } from 'idb-keyval';
-import type { DB, Expense, Trip } from '../types';
+import type { DB, Eat, Expense, Trip } from '../types';
 
 /* Sincronização com o Supabase.
    O banco local continua sendo a fonte do app (funciona sem internet). Cada pedaço do banco
@@ -35,9 +35,10 @@ export function decompose(db: DB): Parts {
   p['settings'] = db.settings;
   p['meta'] = { patches: db.patches || [], customCities: db.customCities || {} };
   db.trips.forEach(t => {
-    const { finance, ...rest } = t;
+    const { finance, eats, ...rest } = t;
     p['trip:' + t.id] = finance ? { ...rest, finance: { ...finance, expenses: [] } } : rest;
     finance?.expenses.forEach(e => { p[`exp:${t.id}:${e.id}`] = e; });
+    eats?.forEach(e => { p[`eat:${t.id}:${e.id}`] = e; });
   });
   db.places.forEach(x => { p['place:' + x.id] = x; });
   db.photos.forEach(x => { p['photo:' + x.id] = x; });
@@ -54,7 +55,9 @@ export function compose(parts: Parts, base: DB): DB {
   const meta = (parts['meta'] || {}) as { patches?: string[]; customCities?: DB['customCities'] };
   const trips = of<Trip>('trip:').map(t => {
     const exps = Object.entries(parts).filter(([k]) => k.startsWith(`exp:${t.id}:`)).map(([, v]) => v as Expense);
-    return t.finance || exps.length ? { ...t, finance: { ...(t.finance || { fx: [] }), expenses: exps } } : t;
+    const eats = Object.entries(parts).filter(([k]) => k.startsWith(`eat:${t.id}:`)).map(([, v]) => v as Eat);
+    const t2 = eats.length ? { ...t, eats } : t;
+    return t.finance || exps.length ? { ...t2, finance: { ...(t.finance || { fx: [] }), expenses: exps } } : t2;
   });
   const order = (a: { start: string }, b: { start: string }) => a.start.localeCompare(b.start);
   return {
@@ -226,6 +229,12 @@ export async function removeFile(kind: 'photo' | 'doc', id: string) {
 
 /* ---------- entrar, convidar, sair ---------- */
 export const APP_URL = 'https://luanafalheiro1.github.io/travel-os/';
+export async function signInGoogle() {
+  const c = supa(); if (!c) throw new Error('Sincronização não configurada.');
+  const { error } = await c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: APP_URL, queryParams: { prompt: 'select_account' } } });
+  if (error) throw error;
+}
+export const currentEmail = () => ui.email;
 export async function sendCode(email: string) {
   const c = supa(); if (!c) throw new Error('Sincronização não configurada.');
   const { error } = await c.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: true, emailRedirectTo: APP_URL } });

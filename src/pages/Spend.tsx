@@ -6,6 +6,7 @@ import { CURS, SYM, type Cur } from '../lib/fx';
 import { cls, today, uid } from '../lib/util';
 import type { ExpenseCat, Trip } from '../types';
 import { CATS } from './trip/Finance';
+import { getMe } from '../lib/me';
 
 /* Recebe gastos do Atalho do iPhone (automação "Transação" da Carteira) ou do botão "Gastei".
    Endereço: #/gastei?v=12,50 €&loja=Pret A Manger&cartao=Wise&auto=1 */
@@ -50,7 +51,7 @@ export default function Spend() {
     const id = uid(); const city = t.days.find(d => d.date === date)?.city;
     updateTrip(t.id, tr => {
       tr.finance = tr.finance || { expenses: [], fx: [] };
-      tr.finance.expenses.push({ id, cat: f.cat, name: f.name.trim() || CATS.find(c => c.id === f.cat)!.label, value: v, currency: f.currency, date, status: 'pago', city, via: f.via || undefined, onTrip: true });
+      tr.finance.expenses.push({ id, cat: f.cat, name: f.name.trim() || CATS.find(c => c.id === f.cat)!.label, value: v, currency: f.currency, date, status: 'pago', city, via: f.via || undefined, onTrip: true, paidBy: getMe(), split: 'half' });
     });
     setSaved({ trip: t.id, id });
   };

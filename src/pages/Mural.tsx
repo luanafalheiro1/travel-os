@@ -5,14 +5,14 @@ import { cls, uid } from '../lib/util';
 import type { Note } from '../types';
 import { Empty } from '../components/bits';
 import Wishes from './Wishes';
+import { useMe } from '../lib/me';
 
 const when = (ts: number) => new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 export default function Mural() {
   const db = useDB();
   const people = db.settings.people || ['Luana', 'Pedro'];
-  const [me, setMe] = useState<string>(() => { try { return localStorage.getItem('travelos:me') || people[0]; } catch { return people[0]; } });
-  const setWho = (p: string) => { setMe(p); try { localStorage.setItem('travelos:me', p); } catch { /* sem armazenamento */ } };
+  const [me, setWho] = useMe();
   const [msg, setMsg] = useState('');
   const board = [...(db.board || [])].sort((a, b) => b.ts - a.ts);
   const notes = [...(db.notes || [])].sort((a, b) => b.ts - a.ts);
