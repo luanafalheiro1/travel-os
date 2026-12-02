@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Cloud, CloudOff, Loader2, LogOut, RefreshCw, UserPlus } from 'lucide-react';
-import { invite, members, sendCode, signOut, syncConfigured, syncNow, useSync, verifyCode } from '../lib/sync';
+import { invite, loginError, members, sendCode, signOut, syncConfigured, syncNow, useSync, verifyCode } from '../lib/sync';
 
 /** Ajustes > Sincronização: entrar com código por e-mail, convidar o Pedro e ver o estado. */
 export default function SyncPanel() {
@@ -9,7 +9,7 @@ export default function SyncPanel() {
   const [code, setCode] = useState('');
   const [step, setStep] = useState<'email' | 'code'>('email');
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
+  const [err, setErr] = useState(() => { const e = loginError(); return e ? 'O link de acesso não funcionou (' + e + '). Peça um novo.' : ''; });
   const [inv, setInv] = useState('');
   const [list, setList] = useState<{ email: string; pending?: boolean }[]>([]);
   const refresh = () => members().then(setList).catch(() => {});
@@ -25,14 +25,18 @@ export default function SyncPanel() {
         {step === 'email' ? (
           <form className="row wrap" onSubmit={e => { e.preventDefault(); run(async () => { await sendCode(email); setStep('code'); }); }}>
             <input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="seu e-mail" autoComplete="email" style={{ flex: '1 1 220px' }} />
-            <button className="btn btn-primary" disabled={busy}>{busy ? <Loader2 className="spin" size={16} /> : null}Receber código</button>
+            <button className="btn btn-primary" disabled={busy}>{busy ? <Loader2 className="spin" size={16} /> : null}Receber e-mail de acesso</button>
           </form>
         ) : (
           <form className="stack-sm" onSubmit={e => { e.preventDefault(); run(() => verifyCode(email, code)); }}>
-            <p className="small">Mandamos um código de 6 dígitos para <b>{email}</b>. Pode demorar um minuto; olhe também o spam.</p>
+            <p className="small">Mandamos um e-mail para <b>{email}</b> (olhe também o spam; pode demorar um minuto).</p>
+            <ol className="plain-ol small">
+              <li><b>No notebook ou no Safari:</b> é só tocar no botão do e-mail. O app abre já conectado.</li>
+              <li><b>No app instalado na tela de início do iPhone:</b> no e-mail, segure o dedo no botão, toque em <i>Copiar link</i> e cole aqui.</li>
+            </ol>
             <div className="row wrap">
-              <input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="000000" className="otp" autoFocus />
-              <button className="btn btn-primary" disabled={busy || code.length < 6}>{busy ? <Loader2 className="spin" size={16} /> : null}Entrar</button>
+              <input value={code} onChange={e => setCode(e.target.value)} placeholder="Cole aqui o link do e-mail" style={{ flex: '1 1 240px' }} autoFocus />
+              <button className="btn btn-primary" disabled={busy || code.trim().length < 6}>{busy ? <Loader2 className="spin" size={16} /> : null}Entrar</button>
               <button type="button" className="btn btn-ghost" onClick={() => { setStep('email'); setCode(''); }}>Trocar e-mail</button>
             </div>
           </form>

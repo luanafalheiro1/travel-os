@@ -14,7 +14,7 @@ export const syncConfigured = () => !!(SUPABASE_URL && SUPABASE_KEY);
 
 let sb: SupabaseClient | null = null;
 export function supa() {
-  if (!sb && syncConfigured()) sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'travelos:auth' } });
+  if (!sb && syncConfigured()) sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'travelos:auth', detectSessionInUrl: false, flowType: 'implicit' } });
   return sb;
 }
 
@@ -89,6 +89,8 @@ export async function initSync(api: StoreApi) {
   const c = supa(); if (!c) return;
   api.subscribe(() => { if (!applyingRemote) schedulePush(); });
   c.auth.onAuthStateChange((_e, s) => { if (s) start(s); else { setUI({ status: 'signed-out', email: undefined }); channel?.unsubscribe(); channel = null; } });
+  const back = sessionStorage.getItem('travelos:login');
+  if (back) { sessionStorage.removeItem('travelos:login'); try { await c.auth.setSession(JSON.parse(back)); } catch { /* link vencido */ } }
   const { data } = await c.auth.getSession();
   if (data.session) start(data.session); else setUI({ status: 'signed-out' });
   addEventListener('online', () => { if (mem.space) { pull(); schedulePush(0); } });
@@ -223,16 +225,28 @@ export async function removeFile(kind: 'photo' | 'doc', id: string) {
 }
 
 /* ---------- entrar, convidar, sair ---------- */
+export const APP_URL = 'https://luanafalheiro1.github.io/travel-os/';
 export async function sendCode(email: string) {
   const c = supa(); if (!c) throw new Error('Sincronização não configurada.');
-  const { error } = await c.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: true } });
+  const { error } = await c.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: true, emailRedirectTo: APP_URL } });
   if (error) throw error;
 }
-export async function verifyCode(email: string, code: string) {
+/** Aceita o código de 6 dígitos ou o link do e-mail colado (útil no app instalado no iPhone, que não abre links). */
+export async function verifyCode(email: string, input: string) {
   const c = supa(); if (!c) throw new Error('Sincronização não configurada.');
-  const { error } = await c.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: 'email' });
+  const v = input.trim();
+  if (/^\d{6,8}$/.test(v)) {
+    const { error } = await c.auth.verifyOtp({ email: email.trim().toLowerCase(), token: v, type: 'email' });
+    if (error) throw error; return;
+  }
+  let u: URL; try { u = new URL(v); } catch { throw new Error('Cole o link inteiro do e-mail ou o código.'); }
+  const token = u.searchParams.get('token') || u.searchParams.get('token_hash');
+  const type = (u.searchParams.get('type') || 'magiclink') as 'magiclink' | 'signup' | 'email';
+  if (!token) throw new Error('Esse link não tem o código de acesso. Copie o link do botão do e-mail.');
+  const { error } = await c.auth.verifyOtp({ token_hash: token, type });
   if (error) throw error;
 }
+export function loginError() { const e = sessionStorage.getItem('travelos:login-error'); sessionStorage.removeItem('travelos:login-error'); return e; }
 export async function invite(email: string) {
   const c = supa(); if (!c || !mem.space) throw new Error('Entre primeiro.');
   const { error } = await c.from('space_invites').upsert({ space_id: mem.space, email: email.trim().toLowerCase() });
