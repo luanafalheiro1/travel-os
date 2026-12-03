@@ -1023,3 +1023,13 @@ body { background: var(--bg); }
 .buy-sum-link small { color: var(--muted); font-weight: 600; font-size: 12px; }
 .buy-sum-link b { font-family: 'Bricolage Grotesque', sans-serif; font-size: 22px; }
 .page-loading { min-height: 50vh; }
+
+/* seções da viagem: no celular, um botão que abre a grade (no computador, as abas) */
+.sec-btn { display: none; }
+@media (max-width: 860px) {
+  .tabs { display: none; }
+  .sec-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 18px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); font: inherit; font-weight: 700; font-size: 16px; color: var(--ink); cursor: pointer; text-align: left; box-shadow: var(--shadow-sm, none); }
+  .sec-btn > svg { color: var(--primary); flex: none; }
+  .sec-cur { flex: 1; min-width: 0; }
+  .sec-hint { display: inline-flex; align-items: center; gap: 2px; color: var(--muted); font-weight: 600; font-size: 13px; }
+}

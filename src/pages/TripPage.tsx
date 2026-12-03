@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom';
-import { FileText, History, UtensilsCrossed, Wallet, ImagePlus, ShoppingBag, ArrowLeft, BedDouble, CalendarDays, CheckCircle2, CircleDashed, ClipboardList, Copy, Globe, Lightbulb, Map as MapIcon, NotebookPen, Pencil, Plane, Route, Ticket, Users, X } from 'lucide-react';
+import { FileText, History, UtensilsCrossed, Wallet, ImagePlus, ShoppingBag, ArrowLeft, BedDouble, ChevronDown, CalendarDays, CheckCircle2, CircleDashed, ClipboardList, Copy, Globe, Lightbulb, Map as MapIcon, NotebookPen, Pencil, Plane, Route, Ticket, Users, X } from 'lucide-react';
 import StayPay from '../components/StayPay';
 import ShareGuide from './trip/ShareGuide';
 import { update, updateTrip, useDB } from '../lib/store';
@@ -37,6 +37,9 @@ const TABS = [
   { id: 'retro', label: 'Retrospectiva', icon: History },
 ];
 
+/** nomes curtos para a grade de seções no celular */
+const SHORT: Record<string, string> = { geral: 'Geral', comer: 'Onde comer', calendario: 'Calendário', compras: 'Compras', diario: 'Diário', documentos: 'Documentos', retro: 'Retrospectiva' };
+
 export default function TripPage() {
   const { id, tab = 'geral' } = useParams();
   const db = useDB();
@@ -44,6 +47,7 @@ export default function TripPage() {
   const [edit, setEdit] = useState(false);
   const [cover, setCover] = useState(false);
   const [share, setShare] = useState(false);
+  const [secs, setSecs] = useState(false);
   if (!t) return <div className="stack"><h1>Viagem não encontrada</h1><Link to="/viagens">Ver todas as viagens</Link></div>;
   const td = today();
   const live = t.start <= td && td <= t.end;
@@ -71,6 +75,20 @@ export default function TripPage() {
       </section>
 
       {share && <ShareGuide t={t} onClose={() => setShare(false)} />}
+      <button className="sec-btn" onClick={() => setSecs(true)} aria-haspopup="dialog">
+        {(() => { const c = TABS.find(x => x.id === tab) || TABS[0]; return <><c.icon size={19} /><span className="sec-cur">{c.label}</span></>; })()}
+        <span className="sec-hint">Seções <ChevronDown size={15} /></span>
+      </button>
+      {secs && (
+        <div className="more-wrap" onClick={() => setSecs(false)}>
+          <div className="more-sheet" onClick={e => e.stopPropagation()} role="dialog" aria-label="Seções da viagem">
+            <div className="row"><b>Seções da viagem</b><span className="sp" /><button className="icon-btn" onClick={() => setSecs(false)} aria-label="Fechar"><X size={18} /></button></div>
+            <div className="more-grid">
+              {TABS.map(x => <NavLink key={x.id} to={`/viagem/${t.id}/${x.id}`} className={() => (tab === x.id ? 'active' : '')} onClick={() => setSecs(false)}><x.icon size={22} /><span>{SHORT[x.id] || x.label}</span></NavLink>)}
+            </div>
+          </div>
+        </div>
+      )}
       <nav className="tabs" aria-label="Seções da viagem">
         {TABS.map(x => <NavLink key={x.id} to={`/viagem/${t.id}/${x.id}`} className={() => (tab === x.id ? 'on' : '')}><x.icon size={16} />{x.label}</NavLink>)}
       </nav>
