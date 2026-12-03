@@ -166,7 +166,12 @@ async function start(s: Session) {
     started = '';
     const m = (e as Error).message || '';
     // sessão velha ou revogada guardada no aparelho: limpa e volta para a tela de entrada
-    if (/jwt|token|session|refresh|not authenticated|401/i.test(m)) { await c.auth.signOut({ scope: 'local' }).catch(() => {}); setUI({ status: 'signed-out', email: undefined }); return; }
+    // (só desconecta se nem renovar o login funcionar; "JWT expired" ao acordar o aparelho se resolve renovando)
+    if (navigator.onLine && /jwt|token|session|refresh|not authenticated|401/i.test(m)) {
+      const r = await c.auth.refreshSession().catch(() => null);
+      if (r?.data.session) { start(r.data.session); return; }
+      if (r && r.error && /refresh|session|token/i.test(r.error.message)) { await c.auth.signOut({ scope: 'local' }).catch(() => {}); setUI({ status: 'signed-out', email: undefined }); return; }
+    }
     setUI({ status: 'error', error: m });
   }
 }
