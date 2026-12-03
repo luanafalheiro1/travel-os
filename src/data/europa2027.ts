@@ -1,6 +1,6 @@
 import { dedupeSheet } from '../lib/sheetMerge';
 import { patchEats } from './eats2027';
-import type { Category, CheckGroup, DB, Day, Expense, Finance, Item, Leg, Purchase, Stay } from '../types';
+import type { Category, CheckGroup, DB, Day, Expense, Finance, Item, Leg, Purchase, Stay, Trip } from '../types';
 import { uid } from '../lib/util';
 import { london2027Days } from './london2027';
 
@@ -371,7 +371,30 @@ function patchV9(db: DB): DB {
 export function patchAll(db: DB): DB { return fixSheetDupes(patchEats(patchV9(patchV8(patchV7(patchV6(patchV5(patchV4(patchV3(patch2027(db)))))))))); }
 
 /** Sempre ao abrir: junta itens da planilha que duplicaram gastos do app. */
-function fixSheetDupes(db: DB): DB { return { ...db, trips: db.trips.map(dedupeSheet) }; }
+function fixSheetDupes(db: DB): DB { return { ...db, trips: db.trips.map(dedupeSheet).map(dedupePurchases) }; }
+
+/** Sempre ao abrir: o mesmo passeio/trem criado duas vezes (dois aparelhos rodaram a mesma carga) vira um só,
+    juntando preços e comentários e mantendo o que já estiver como comprado. */
+function dedupePurchases(t: Trip): Trip {
+  const ps = t.purchases || []; if (ps.length < 2) return t;
+  const key = (p: Purchase) => [p.kind, p.name.trim().toLowerCase(), (p.city || '').toLowerCase()].join('|');
+  const out: Purchase[] = []; const at = new Map<string, number>(); let changed = false;
+  for (const p of ps) {
+    const k = key(p); const i = at.get(k);
+    if (i == null) { at.set(k, out.length); out.push(p); continue; }
+    changed = true;
+    const a = out[i];
+    const best = (a.status === 'comprado') !== (p.status === 'comprado') ? (a.status === 'comprado' ? a : p)
+      : ((p.prices?.length || 0) + (p.comments?.length || 0) + (p.note ? 1 : 0) > (a.prices?.length || 0) + (a.comments?.length || 0) + (a.note ? 1 : 0) ? p : a);
+    const other = best === a ? p : a;
+    const uniq = <T extends { id: string }>(xs: T[]) => xs.filter((x, j) => xs.findIndex(y => y.id === x.id) === j);
+    out[i] = { ...other, ...best,
+      url: best.url || other.url, date: best.date || other.date, note: best.note || other.note,
+      prices: uniq([...(best.prices || []), ...(other.prices || [])]).sort((x, y) => x.date.localeCompare(y.date)),
+      comments: (best.comments || other.comments) ? uniq([...(best.comments || []), ...(other.comments || [])]).sort((x, y) => x.ts - y.ts) : undefined };
+  }
+  return changed ? { ...t, purchases: out } : t;
+}
 
 type X = [cat: Expense['cat'], name: string, value: number, currency: Expense['currency'], date?: string, note?: string];
 const ex = (status: Expense['status']) => ([cat, name, value, currency, date, note]: X): Expense => ({ id: uid(), cat, name, value, currency, date, note, status });

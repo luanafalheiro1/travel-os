@@ -27,6 +27,27 @@ function searchLink(p: Purchase, site?: string) {
   return `https://www.google.com/search?q=${q}+site+oficial+ingressos`;
 }
 
+/** Páginas oficiais de venda conferidas (dez/2026). A chave é um pedaço do nome do passeio. */
+const OFFICIAL: [string, string][] = [
+  ['anne frank', 'https://www.annefrank.org/en/museum/tickets/'],
+  ['van gogh', 'https://www.vangoghmuseum.nl/en/visit/tickets'],
+  ['heineken', 'https://www.heinekenexperience.com/en/'],
+  ['keukenhof', 'https://keukenhof.nl/en/tickets-info'],
+  ['san marco', 'https://tickets.basilicasanmarco.it/en/'],
+  ['west end', 'https://officiallondontheatre.com/shows/'],
+];
+const RESELLER = /getyourguide|civitatis|tiqets|viator|klook|headout|musement/i;
+/** nome limpo para busca: sem o que está entre parênteses */
+const qName = (p: Purchase) => p.name.replace(/\(.*?\)/g, ' ').replace(/\s+/g, ' ').trim();
+function officialLink(p: Purchase): { url: string; known: boolean } {
+  const n = norm(p.name);
+  const hit = OFFICIAL.find(([k]) => n.includes(k));
+  if (hit) return { url: hit[1], known: true };
+  if (p.url && !RESELLER.test(p.url)) return { url: p.url, known: true };
+  return { url: `https://www.google.com/search?q=${encodeURIComponent(qName(p) + (p.city ? ' ' + p.city : '') + ' official tickets')}`, known: false };
+}
+const gygLink = (p: Purchase) => `https://www.getyourguide.com/s/?q=${encodeURIComponent(qName(p) + (p.city ? ' ' + p.city : ''))}`;
+
 const lowest = (ps: PricePoint[], fx: ReturnType<typeof useFx>) =>
   ps.reduce<PricePoint | null>((m, p) => { const a = toBRL(fx, p.value, p.currency) ?? p.value, b = m ? (toBRL(fx, m.value, m.currency) ?? m.value) : Infinity; return a < b ? p : m; }, null);
 
@@ -117,8 +138,13 @@ export function BuyCard({ p, t, set, fx, toast }: { p: Purchase; t: Trip; set: (
       {p.prices.length > 0 && <details className="small"><summary className="muted">Histórico ({p.prices.length})</summary>
         <ul className="price-log">{[...p.prices].reverse().map(x => <li key={x.id}><span className="mono">{fmtDM(x.date)}</span><b>{money(x.value, x.currency)}</b><span className="muted">{x.site}</span>
           <button className="icon-btn" aria-label="Apagar este preço" onClick={() => set(q => { q.prices = q.prices.filter(y => y.id !== x.id); })}><X size={13} /></button></li>)}</ul></details>}
+      {p.kind === 'passeio' && (() => { const o = officialLink(p); return (
+        <div className="buy-links">
+          <a className="btn" href={o.url} target="_blank" rel="noopener">{o.known ? <ExternalLink size={15} /> : <Search size={15} />}{o.known ? 'Site oficial' : 'Buscar site oficial'}</a>
+          <a className="btn btn-gyg" href={gygLink(p)} target="_blank" rel="noopener"><Search size={15} />GetYourGuide</a>
+        </div>); })()}
       <div className="row wrap" style={{ gap: 6 }}>
-        <a className="btn btn-sm" href={p.url || searchLink(p, p.site)} target="_blank" rel="noopener">{p.url ? <ExternalLink size={14} /> : <Search size={14} />}{p.site || 'Buscar'}</a>
+        {p.kind !== 'passeio' && <a className="btn btn-sm" href={p.url || searchLink(p, p.site)} target="_blank" rel="noopener">{p.url ? <ExternalLink size={14} /> : <Search size={14} />}{p.site || 'Buscar'}</a>}
         {!done && <button className="btn btn-sm" onClick={() => setPrice(!price)}><Plus size={14} />Preço</button>}
         {!done && <button className="btn btn-sm" onClick={() => setPaid(!paid)}><CheckCircle2 size={14} />Comprei</button>}
         {done && <button className="btn btn-sm btn-ghost" onClick={() => set(q => { q.status = 'pesquisando'; })}>Voltar para a comprar</button>}

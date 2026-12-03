@@ -1084,3 +1084,8 @@ body { background: var(--bg); }
 .fx-live{font-size:.75rem;color:var(--ok,#2f8f5b);font-weight:600;display:inline-flex;align-items:center;gap:4px}
 .fx-live::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;animation:fxpulse 2s infinite}
 @keyframes fxpulse{50%{opacity:.3}}
+.buy-links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.buy-links .btn{justify-content:center;min-height:42px;font-weight:600}
+.btn-gyg{background:#ff5533;border-color:#ff5533;color:#fff}
+.btn-gyg:hover{filter:brightness(.95)}
+@media print{.buy-links{display:none}}
