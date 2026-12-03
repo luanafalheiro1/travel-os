@@ -1042,3 +1042,17 @@ body { background: var(--bg); }
 .sync-pill { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 99px; background: #fde3dc; color: #b23b1e; font-weight: 700; font-size: 13px; flex: none; }
 .sync-warn { display: flex; gap: 12px; align-items: center; background: #fde3dc; color: #7a2a14; border-radius: 16px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px; }
 .sync-warn svg { flex: none; }
+
+/* página de entrada */
+.gate { box-sizing: border-box; width: 100%; min-height: 100dvh; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 16px 24px; background: radial-gradient(120% 80% at 50% 0%, #f9dfe6 0%, var(--bg) 60%); }
+.gate-card { box-sizing: border-box; width: 100%; max-width: 420px; background: var(--surface); border-radius: 28px; padding: 32px 24px; display: flex; flex-direction: column; gap: 14px; text-align: center; box-shadow: 0 20px 60px rgba(120, 60, 80, .15); }
+.gate-card h1 { margin: 6px 0 0; font-size: 30px; line-height: 1.1; }
+.gate-card h1 small { font-family: 'Caveat', cursive; color: var(--primary); font-size: 30px; font-weight: 700; }
+.gate-card p { margin: 0; color: var(--ink-2); }
+.brand-mark.big { width: 64px; height: 64px; font-size: 30px; border-radius: 20px; align-self: center; display: grid; place-items: center; }
+.btn.big { padding: 14px 18px; font-size: 16px; justify-content: center; }
+.gate-box { background: var(--surface-2); border-radius: 16px; padding: 12px; text-align: left; display: grid; gap: 8px; }
+.gate-steps { text-align: left; margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.gate-code { word-break: break-all; background: var(--surface-2); border-radius: 12px; padding: 10px; font-size: 13px; }
+.gate { grid-template-columns: minmax(0, 420px); justify-content: center; }
+.gate-card .btn { white-space: normal; }

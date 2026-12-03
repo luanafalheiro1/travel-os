@@ -5,20 +5,29 @@ import { update, useDB } from './lib/store';
 import { ensureMaps } from './lib/gmaps';
 import { Clock } from './components/bits';
 import { SyncBadge, SyncWarning } from './components/SyncBadge';
+import AuthGate from './components/AuthGate';
 import { fillMissingTz } from './data/cities';
 import { today } from './lib/util';
 import Home from './pages/Home';
 import Trips from './pages/Trips';
-const TripPage = lazy(() => import('./pages/TripPage'));
-const Places = lazy(() => import('./pages/Places'));
-const Explore = lazy(() => import('./pages/Explore'));
-const Settings = lazy(() => import('./pages/Settings'));
-const Mural = lazy(() => import('./pages/Mural'));
-const Memories = lazy(() => import('./pages/Memories'));
-const Flights = lazy(() => import('./pages/Flights'));
-const Spend = lazy(() => import('./pages/Spend'));
+/** Se o app foi atualizado enquanto estava aberto, a tela pedida pode não existir mais: recarrega uma vez. */
+function lazyRetry<T extends React.ComponentType<any>>(f: () => Promise<{ default: T }>) {
+  return lazy(() => f().then(m => { try { sessionStorage.removeItem('travelos:reloaded'); } catch { /* */ } return m; }).catch(e => {
+    let done = false; try { done = sessionStorage.getItem('travelos:reloaded') === '1'; sessionStorage.setItem('travelos:reloaded', '1'); } catch { /* */ }
+    if (!done) { location.reload(); return new Promise<never>(() => {}); }
+    throw e;
+  }));
+}
+const TripPage = lazyRetry(() => import('./pages/TripPage'));
+const Places = lazyRetry(() => import('./pages/Places'));
+const Explore = lazyRetry(() => import('./pages/Explore'));
+const Settings = lazyRetry(() => import('./pages/Settings'));
+const Mural = lazyRetry(() => import('./pages/Mural'));
+const Memories = lazyRetry(() => import('./pages/Memories'));
+const Flights = lazyRetry(() => import('./pages/Flights'));
+const Spend = lazyRetry(() => import('./pages/Spend'));
 import Goals from './pages/Goals';
-const Guide = lazy(() => import('./pages/Guide'));
+const Guide = lazyRetry(() => import('./pages/Guide'));
 
 const ToastCtx = createContext<(m: string) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
@@ -88,6 +97,7 @@ function Shell() {
   // guia público: página limpa, sem o menu do app
   if (loc.pathname.startsWith('/guia/')) return <main className="guide-page"><Suspense fallback={<div className="page-loading" />}><Routes><Route path="/guia/:gid" element={<Guide />} /></Routes></Suspense></main>;
   return (
+    <AuthGate>
     <>
       <header className="topbar">
         <div className="topbar-in">
@@ -129,6 +139,7 @@ function Shell() {
       </nav>
       {more && <MoreSheet onClose={() => setMore(false)} />}
     </>
+    </AuthGate>
   );
 }
 

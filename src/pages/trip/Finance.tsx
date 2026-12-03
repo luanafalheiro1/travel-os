@@ -360,7 +360,11 @@ function SheetCard({ t }: { t: Trip }) {
   const [ask, setAsk] = useState(false);
   const run = async (tr: Trip) => { setBusy(true); setMsg(''); try { const r = await syncSheet(tr); setMsg(`${r.n} gastos e ${r.fx} compras de moeda atualizados da planilha.`); } catch (e) { setMsg((e as Error).message); } setBusy(false); };
   // atualiza sozinho ao abrir, se a última leitura tiver mais de 10 minutos
-  useEffect(() => { if (t.sheet?.id && navigator.onLine && (!t.sheet.at || Date.now() - t.sheet.at > 6e5)) run(t); }, [t.id]);
+  // abre o Financeiro: busca a planilha se a última leitura tiver mais de 2 min; e de novo a cada 5 min enquanto estiver aberto
+  useEffect(() => {
+    const go = () => { const cur = getDB().trips.find(x => x.id === t.id); if (cur?.sheet?.id && navigator.onLine && (!cur.sheet.at || Date.now() - cur.sheet.at > 12e4)) run(cur); };
+    go(); const iv = setInterval(go, 3e5); return () => clearInterval(iv);
+  }, [t.id, t.sheet?.id]);
   const link = (replace: boolean) => {
     const id = sheetId(url); if (!id) { setMsg('Cole o link da planilha do Google.'); return; }
     upTrip(t.id, tr => {

@@ -23,7 +23,7 @@ export const spaceId = () => mem.space;
 /* ---------- estado visível na tela de Ajustes ---------- */
 export type SyncStatus = 'off' | 'signed-out' | 'connecting' | 'ok' | 'offline' | 'error';
 interface SyncState { status: SyncStatus; email?: string; space?: string; last?: number; error?: string; pending: number }
-let ui: SyncState = { status: syncConfigured() ? 'signed-out' : 'off', pending: 0 };
+let ui: SyncState = { status: syncConfigured() ? 'connecting' : 'off', pending: 0 };
 const uiSubs = new Set<() => void>();
 const setUI = (p: Partial<SyncState>) => { ui = { ...ui, ...p }; uiSubs.forEach(f => f()); };
 export const useSync = () => useSyncExternalStore(cb => { uiSubs.add(cb); return () => uiSubs.delete(cb); }, () => ui);
@@ -37,8 +37,15 @@ export function decompose(db: DB): Parts {
   p['settings'] = db.settings;
   p['meta'] = { patches: db.patches || [], customCities: db.customCities || {} };
   db.trips.forEach(t => {
-    const { finance, eats, ...rest } = t;
-    p['trip:' + t.id] = finance ? { ...rest, finance: { ...finance, expenses: [] } } : rest;
+    // cada dia, hospedagem, trajeto e compra é um pedaço próprio: dois aparelhos mexendo em
+    // partes diferentes da viagem ao mesmo tempo não apagam a mudança um do outro
+    // (a viagem inteira continua indo junto por um tempo, para aparelhos com a versão antiga do app)
+    const { finance, eats, ...rest } = t; const { days, stays, legs, purchases } = t;
+    p['trip:' + t.id] = { ...(finance ? { ...rest, finance: { ...finance, expenses: [] } } : rest), split: 1 };
+    days.forEach(d => { p[`day:${t.id}:${d.date}`] = d; });
+    stays.forEach(x => { p[`stay:${t.id}:${x.id}`] = x; });
+    legs.forEach(x => { p[`leg:${t.id}:${x.id}`] = x; });
+    (purchases || []).forEach(x => { p[`pur:${t.id}:${x.id}`] = x; });
     finance?.expenses.forEach(e => { p[`exp:${t.id}:${e.id}`] = e; });
     eats?.forEach(e => { p[`eat:${t.id}:${e.id}`] = e; });
   });
@@ -67,7 +74,11 @@ export function compose(parts: Parts, base: DB): DB {
   const trips = of<Trip>('trip:').map(t => {
     const exps = Object.entries(parts).filter(([k]) => k.startsWith(`exp:${t.id}:`)).map(([, v]) => v as Expense);
     const eats = Object.entries(parts).filter(([k]) => k.startsWith(`eat:${t.id}:`)).map(([, v]) => v as Eat);
-    const t2 = eats.length ? { ...t, eats } : t;
+    const sub = <T,>(k: string) => Object.entries(parts).filter(([key]) => key.startsWith(`${k}:${t.id}:`)).map(([, v]) => v as T);
+    const { split, ...tt } = t as Trip & { split?: number };
+    const hasSplit = split && Object.keys(parts).some(k => k.startsWith(`day:${t.id}:`));
+    const base0: Trip = hasSplit ? { ...tt, days: sub<Trip['days'][number]>('day').sort((a, b) => a.date.localeCompare(b.date)), stays: sub<Trip['stays'][number]>('stay').sort((a, b) => a.checkin.localeCompare(b.checkin)), legs: sub<Trip['legs'][number]>('leg').sort((a, b) => (a.date + (a.dep || '')).localeCompare(b.date + (b.dep || ''))), purchases: sub<NonNullable<Trip['purchases']>[number]>('pur') } : tt as Trip;
+    const t2 = eats.length ? { ...base0, eats } : base0;
     return t.finance || exps.length ? { ...t2, finance: { ...(t.finance || { fx: [] }), expenses: exps } } : t2;
   });
   const goals = of<Goal>('goal:').map(g => ({ ...g, deposits: Object.entries(parts).filter(([k]) => k.startsWith(`dep:${g.id}:`)).map(([, v]) => v as Deposit).sort((a, b) => a.date.localeCompare(b.date)) }));
