@@ -84,7 +84,7 @@ export async function syncSheet(t: Trip): Promise<{ n: number; fx: number }> {
       const keep = fin.expenses.filter(e => e.src !== 'planilha');
       const old = new Map(fin.expenses.filter(e => e.src === 'planilha').map(e => [e.ref, e]));
       // mantém o id, a cidade e quem pagou de itens que já existiam
-      const next = expenses.map(e => { const o = old.get(e.ref); return o ? { ...e, id: o.id, city: o.city, paidBy: o.paidBy, split: o.split, note: o.note } : e; });
+      const next = expenses.map(e => { const o = old.get(e.ref); return o ? { ...e, id: o.id, city: o.city, paidBy: o.paidBy, split: o.split, note: o.note, stay: o.stay, manualPaid: o.manualPaid, status: o.manualPaid ? 'pago' as const : e.status } : e; });
       tr.finance = { ...fin, expenses: [...keep, ...next], fx: [...fin.fx.filter(x => x.where !== 'planilha'), ...fx] };
       tr.sheet = { id: t.sheet!.id, at: Date.now() };
     });

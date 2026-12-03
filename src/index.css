@@ -983,3 +983,12 @@ body { background: var(--bg); }
 .import-cta span { display: grid; gap: 2px; }
 .import-cta small { color: var(--muted); }
 .import-res { background: var(--surface-2); border-radius: 14px; padding: 12px 14px; }
+
+.handoff { background: var(--surface-2); border-radius: 14px; padding: 12px 14px; }
+
+.tag-btn { border: 0; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 4px; }
+.tag-wait { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line-2); }
+
+.mymaps-frame { width: 100%; height: 480px; border: 0; border-radius: 16px; background: var(--surface-2); }
+.tmap-mymaps { grid-column: 1 / -1; }
+@media (max-width: 860px) { .mymaps-frame { height: 380px; } }

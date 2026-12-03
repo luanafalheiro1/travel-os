@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Cloud, CloudOff, Loader2, LogOut, RefreshCw, UserPlus } from 'lucide-react';
+import { Cloud, CloudOff, Copy, KeyRound, Loader2, LogOut, RefreshCw, Smartphone, UserPlus } from 'lucide-react';
 import { useMe } from '../lib/me';
 import { useDB } from '../lib/store';
-import { invite, loginError, signInGoogle, members, sendCode, signOut, syncConfigured, syncNow, useSync, verifyCode } from '../lib/sync';
+import { handoffCode, invite, isIOS, isStandalone, justLoggedIn, useHandoff, loginError, signInGoogle, members, sendCode, signOut, syncConfigured, syncNow, useSync, verifyCode } from '../lib/sync';
 
 /** Ajustes > Sincronização: entrar com código por e-mail, convidar o Pedro e ver o estado. */
 export default function SyncPanel() {
@@ -15,6 +15,9 @@ export default function SyncPanel() {
   const [inv, setInv] = useState('');
   const [list, setList] = useState<{ email: string; pending?: boolean }[]>([]);
   const [me, setMe] = useMe();
+  const [ho, setHo] = useState('');
+  const [hoIn, setHoIn] = useState('');
+  const pwa = isStandalone(); const ios = isIOS();
   const db = useDB();
   const refresh = () => members().then(setList).catch(() => {});
   useEffect(() => { if (s.space) refresh(); }, [s.space]);
@@ -26,7 +29,17 @@ export default function SyncPanel() {
       <h2 className="row">{s.status === 'ok' ? <Cloud size={20} /> : <CloudOff size={20} />}Sincronização</h2>
       {s.status === 'signed-out' && <>
         <p className="muted">Entrem com o e-mail para que viagens, financeiro, recados, documentos e fotos fiquem iguais no celular de vocês dois. O app continua funcionando sem internet e sincroniza quando a conexão volta.</p>
+        {ho && <div className="note-box stack-sm"><b>Código copiado.</b><span className="small">Agora feche o Safari, abra o Travel OS pela tela de início e, em Ajustes, cole em "Já entrei pelo Safari". O código só funciona uma vez.</span><code className="small" style={{ wordBreak: 'break-all' }}>{ho}</code></div>}
         <button className="btn google-btn" onClick={() => run(signInGoogle)} disabled={busy}><GoogleG />Entrar com Google</button>
+        {pwa && ios && (
+          <div className="handoff stack-sm">
+            <p className="small" style={{ margin: 0 }}><Smartphone size={14} /> <b>No app da tela de início do iPhone</b>, o login do Google abre no Safari e não volta sozinho. Depois de entrar lá, toque em <i>Levar o login para o app</i> e cole o código aqui:</p>
+            <form className="row wrap" onSubmit={e => { e.preventDefault(); run(() => useHandoff(hoIn)); }}>
+              <input value={hoIn} onChange={e => setHoIn(e.target.value)} placeholder="Já entrei pelo Safari: cole o código" style={{ flex: '1 1 220px' }} />
+              <button className="btn btn-primary" disabled={busy || hoIn.trim().length < 8}><KeyRound size={15} />Entrar</button>
+            </form>
+          </div>
+        )}
         <p className="muted small center">ou receba um link por e-mail</p>
         {step === 'email' ? (
           <form className="row wrap" onSubmit={e => { e.preventDefault(); run(async () => { await sendCode(email); setStep('code'); }); }}>
@@ -60,6 +73,12 @@ export default function SyncPanel() {
           <button className="btn btn-sm" onClick={syncNow}><RefreshCw size={14} />Sincronizar agora</button>
         </div>
         <p className="small">Conectada como <b>{s.email}</b>.</p>
+        {ios && !pwa && (
+          <div className={justLoggedIn() ? 'note-box stack-sm' : 'handoff stack-sm'}>
+            <p className="small" style={{ margin: 0 }}><Smartphone size={14} /> <b>Usa o Travel OS pelo ícone da tela de início?</b> Ele não enxerga o login feito aqui no Safari. Toque no botão abaixo, volte ao app e cole o código em Ajustes.</p>
+            <button className="btn btn-primary btn-sm" style={{ alignSelf: 'start' }} onClick={() => run(async () => { const c = await handoffCode(); try { await navigator.clipboard.writeText(c); } catch { /* mostra na tela */ } setHo(c); })}><Copy size={14} />Levar o login para o app</button>
+          </div>
+        )}
         <div className="row wrap"><span className="small">Neste aparelho, quem usa é:</span>
           <div className="seg">{(db.settings.people || ['Luana', 'Pedro']).map(p => <button key={p} className={me === p ? 'on' : ''} onClick={() => setMe(p)}>{p}</button>)}</div></div>
         <div className="stack-sm">

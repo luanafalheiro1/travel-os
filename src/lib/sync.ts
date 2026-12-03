@@ -53,6 +53,14 @@ export function decompose(db: DB): Parts {
   return p;
 }
 
+/** Junta os ajustes sem deixar um aparelho sem chave apagar a chave do outro. */
+function mergeSettings(local: DB['settings'], remote: Partial<DB['settings']>): DB['settings'] {
+  const m = { ...local, ...remote } as DB['settings'];
+  for (const k of ['mapsKey', 'mapId', 'flightKey', 'homeTz', 'homeCity', 'spaceName'] as const) if (!remote[k] && local[k]) (m as any)[k] = local[k];
+  m.emails = { ...(local.emails || {}), ...(remote.emails || {}) };
+  return m;
+}
+
 export function compose(parts: Parts, base: DB): DB {
   const of = <T,>(prefix: string) => Object.entries(parts).filter(([k]) => k.startsWith(prefix)).map(([, v]) => v as T);
   const meta = (parts['meta'] || {}) as { patches?: string[]; customCities?: DB['customCities'] };
@@ -66,7 +74,7 @@ export function compose(parts: Parts, base: DB): DB {
   const order = (a: { start: string }, b: { start: string }) => a.start.localeCompare(b.start);
   return {
     ...base,
-    settings: { ...base.settings, ...((parts['settings'] || {}) as object) },
+    settings: mergeSettings(base.settings, (parts['settings'] || {}) as Partial<DB['settings']>),
     patches: [...new Set([...(base.patches || []), ...(meta.patches || [])])],
     customCities: { ...(base.customCities || {}), ...(meta.customCities || {}) },
     trips: trips.sort(order),
@@ -97,7 +105,7 @@ export async function initSync(api: StoreApi) {
   api.subscribe(() => { if (!applyingRemote) schedulePush(); });
   c.auth.onAuthStateChange((_e, s) => { if (s) start(s); else { setUI({ status: 'signed-out', email: undefined }); channel?.unsubscribe(); channel = null; } });
   const back = sessionStorage.getItem('travelos:login');
-  if (back) { sessionStorage.removeItem('travelos:login'); try { await c.auth.setSession(JSON.parse(back)); } catch { /* link vencido */ } }
+  if (back) { sessionStorage.removeItem('travelos:login'); try { await c.auth.setSession(JSON.parse(back)); sessionStorage.setItem('travelos:just-login', '1'); } catch { /* link vencido */ } }
   const { data } = await c.auth.getSession();
   if (data.session) start(data.session); else setUI({ status: 'signed-out' });
   addEventListener('online', () => { if (mem.space) { pull(); schedulePush(0); } });
@@ -259,6 +267,30 @@ export async function verifyCode(email: string, input: string) {
   const { error } = await c.auth.verifyOtp({ token_hash: token, type });
   if (error) throw error;
 }
+/* ---------- levar o login do Safari para o app da tela inicial (iPhone) ----------
+   No iPhone, o app instalado na tela de início guarda os dados separados do Safari. O login
+   do Google abre no Safari, então o app instalado não fica conectado. Aqui o Safari gera um
+   código de uso único e o app instalado entra com ele. */
+export const isStandalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
+export const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+export async function handoffCode(): Promise<string> {
+  const c = supa(); if (!c) throw new Error('Sincronização não configurada.');
+  const { data } = await c.auth.getSession();
+  if (!data.session) throw new Error('Entre primeiro.');
+  const code = 'TOS-' + data.session.refresh_token;
+  // este navegador sai (só aqui), para o código valer no app sem conflito
+  await c.auth.signOut({ scope: 'local' }); started = '';
+  return code;
+}
+export async function useHandoff(input: string) {
+  const c = supa(); if (!c) throw new Error('Sincronização não configurada.');
+  const rt = input.trim().replace(/^TOS-/, '');
+  if (rt.length < 8) throw new Error('Código incompleto. Copie de novo no Safari.');
+  const { error } = await c.auth.refreshSession({ refresh_token: rt });
+  if (error) throw new Error('Esse código já foi usado ou venceu. Gere outro no Safari.');
+}
+export const justLoggedIn = () => sessionStorage.getItem('travelos:just-login') === '1';
+
 export function loginError() { const e = sessionStorage.getItem('travelos:login-error'); sessionStorage.removeItem('travelos:login-error'); return e; }
 export async function invite(email: string) {
   const c = supa(); if (!c || !mem.space) throw new Error('Entre primeiro.');

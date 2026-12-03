@@ -80,6 +80,8 @@ export interface Stay {
   q?: string;
   info: [string, string][];
   booked?: boolean;
+  /** já foi pago (o gasto no Financeiro passa para pago) */
+  paid?: boolean;
   link?: string;
   conf?: string;
   docId?: string;
@@ -118,6 +120,8 @@ export interface Trip {
   eats?: Eat[];
   /** planilha do Google ligada ao Financeiro */
   sheet?: { id: string; at?: number; error?: string };
+  /** mapas do Google My Maps ligados à viagem */
+  myMaps?: { mid: string; title: string }[];
   /** guia público publicado (link para compartilhar) */
   guide?: { id: string; at: number; opts: { stays: boolean; eats: boolean; tips: boolean; notes: boolean; authors: boolean; times: boolean } };
 }
@@ -168,6 +172,9 @@ export interface Expense {
   purchaseId?: string;
   /** cidade (usada para dividir os passeios por lugar) */
   city?: string;
+  /** hospedagem ligada a este gasto, e se foi marcada como paga no app (a planilha não desfaz) */
+  stay?: string;
+  manualPaid?: boolean;
   /** de onde saiu o dinheiro: Wise, Revolut, dinheiro... */
   via?: string;
   /** gasto feito durante a viagem (Gastei, Atalho do iPhone ou extrato) */

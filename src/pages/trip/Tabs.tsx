@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BedDouble, Camera, ClipboardPaste, Check, ExternalLink, FileText, ImagePlus, Loader2, LocateFixed, Plane, Plus, Radar, Search, Trash2, X } from 'lucide-react';
+import { BedDouble, Camera, ClipboardPaste, ExternalLink, FileText, ImagePlus, Loader2, LocateFixed, Plane, Plus, Radar, Search, Trash2, X } from 'lucide-react';
 import { docURL, deletePhotoBlob, photoDate, savePhotoBlob, shrinkImage, update, updateTrip, useDB } from '../../lib/store';
 import { useMaps } from '../../lib/gmaps';
 import { cityInfo } from '../../data/cities';
@@ -14,6 +14,8 @@ import { PlaceDrawer } from '../../components/places';
 import { DAY_COLORS, conflicts, coord, locateItems } from './Itinerary';
 import { useToast } from '../../App';
 import ImportBooking from './ImportBooking';
+import StayPay from '../../components/StayPay';
+import MyMaps from './MyMaps';
 
 /* ================= Calendário da viagem ================= */
 export function TripCalendar({ t }: { t: Trip }) {
@@ -93,6 +95,7 @@ export function TripMap({ t }: { t: Trip }) {
       </div>
       {open && <PlaceDrawer place={open} toast={toast} onClose={() => setOpen(null)}
         onLocated={r => updateTrip(t.id, tr => { const x = tr.days.flatMap(d => d.items).find(y => y.id === open.id); if (x) Object.assign(x, r); })} />}
+      <div className="tmap-mymaps"><MyMaps t={t} /></div>
     </div>
   );
 }
@@ -124,7 +127,7 @@ export function Bookings({ t }: { t: Trip }) {
                 <small>{fmtDM(s.checkin)} → {fmtDM(s.checkout)} · {diffDays(s.checkin, s.checkout)} {diffDays(s.checkin, s.checkout) === 1 ? 'noite' : 'noites'}</small>
                 <dl className="kv">{s.info.map(([k, v], n) => <Fragment key={n}><dt>{k}</dt><dd>{v}</dd></Fragment>)}{s.conf && <><dt>Confirmação</dt><dd className="mono">{s.conf}</dd></>}</dl>
                 <div className="row">
-                  <span className={'tag ' + (s.booked ? 'ok' : 'warn')}>{s.booked ? <><Check size={13} />Reservado</> : 'A reservar'}</span>
+                  <StayPay t={t} s={s} />
                   <span className="sp" />
                   <RefButtons r={s} />
                   <a className="btn btn-sm" href={gmPlace(s.q || `${s.name} ${s.city}`)} target="_blank" rel="noopener">Maps</a>
@@ -182,7 +185,7 @@ function StayForm({ t, s, onClose }: { t: Trip; s: Stay; onClose: () => void }) 
     e.preventDefault();
     if (f.checkout <= f.checkin) return;
     const info = f.infoText.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const k = l.indexOf(':'); return (k > 0 ? [l.slice(0, k).trim(), l.slice(k + 1).trim()] : ['Obs.', l]) as [string, string]; });
-    const st: Stay = { id: s.id, city: f.city, name: f.name, checkin: f.checkin, checkout: f.checkout, q: f.q || undefined, booked: f.booked, info, link: f.link, conf: f.conf, docId: f.docId };
+    const st: Stay = { id: s.id, city: f.city, name: f.name, checkin: f.checkin, checkout: f.checkout, q: f.q || undefined, booked: f.booked, paid: f.paid, info, link: f.link, conf: f.conf, docId: f.docId };
     updateTrip(t.id, tr => { const k = tr.stays.findIndex(x => x.id === s.id); if (k >= 0) tr.stays[k] = st; else tr.stays.push(st); tr.stays.sort((a, b) => a.checkin.localeCompare(b.checkin)); });
     onClose();
   };

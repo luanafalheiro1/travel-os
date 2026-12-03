@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom';
 import { FileText, History, UtensilsCrossed, Wallet, ImagePlus, ShoppingBag, ArrowLeft, BedDouble, CalendarDays, CheckCircle2, CircleDashed, ClipboardList, Copy, Globe, Lightbulb, Map as MapIcon, NotebookPen, Pencil, Plane, Route, Ticket, Users, X } from 'lucide-react';
+import StayPay from '../components/StayPay';
 import ShareGuide from './trip/ShareGuide';
 import { update, updateTrip, useDB } from '../lib/store';
 import { useMaps } from '../lib/gmaps';
@@ -134,7 +135,7 @@ function Overview({ t }: { t: Trip }) {
               <div key={s.id} className="stay-mini">
                 <GPhoto q={s.q || `${s.name}, ${s.city}`} className="stay-mini-img" width={500} />
                 <div><b>{s.name}</b><small className="muted">{s.city}</small><small>{fmtDM(s.checkin)} → {fmtDM(s.checkout)}</small>
-                  <span className={'tag ' + (s.booked ? 'ok' : 'warn')}>{s.booked ? 'Reservado' : 'A reservar'}</span></div>
+                  <StayPay t={t} s={s} /></div>
               </div>
             ))}
           </div>
