@@ -1,6 +1,7 @@
 import type { Expense, ExpenseCat, Finance, FxBuy, Trip } from '../types';
 import { getDB, updateTrip } from './store';
 import { uid } from './util';
+import { mergeSheet } from './sheetMerge';
 
 /* Lê a planilha financeira do Google (Sheets API, com a mesma chave do Maps) e entende o modelo da Luana:
    blocos lado a lado (Acomodações | R$, Passagens | R$, Translado | EURO | Data, Passeios | EURO | Data),
@@ -81,11 +82,10 @@ export async function syncSheet(t: Trip): Promise<{ n: number; fx: number }> {
     const { expenses, fx } = await readSheet(t.sheet.id, key);
     updateTrip(t.id, tr => {
       const fin: Finance = tr.finance || { expenses: [], fx: [] };
-      const keep = fin.expenses.filter(e => e.src !== 'planilha');
-      const old = new Map(fin.expenses.filter(e => e.src === 'planilha').map(e => [e.ref, e]));
-      // mantém o id, a cidade e quem pagou de itens que já existiam
-      const next = expenses.map(e => { const o = old.get(e.ref); return o ? { ...e, id: o.id, city: o.city, paidBy: o.paidBy, split: o.split, note: o.note, stay: o.stay, manualPaid: o.manualPaid, status: o.manualPaid ? 'pago' as const : e.status } : e; });
-      tr.finance = { ...fin, expenses: [...keep, ...next], fx: [...fin.fx.filter(x => x.where !== 'planilha'), ...fx] };
+      // a compra de euro da planilha só entra se não houver uma igual já lançada no app
+      const appFx = fin.fx.filter(x => x.where !== 'planilha');
+      const newFx = fx.filter(f => !appFx.some(a => a.currency === f.currency && Math.abs(a.amount - f.amount) < 0.02));
+      tr.finance = { ...fin, expenses: mergeSheet(fin, expenses), fx: [...appFx, ...newFx] };
       tr.sheet = { id: t.sheet!.id, at: Date.now() };
     });
     return { n: expenses.length, fx: fx.length };

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Star } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Star, TrainFront, Bus, Ship, Car, Plane } from 'lucide-react';
 import { cachedPhoto, photoFor, useMaps } from '../lib/gmaps';
 import { photoURL, useDB } from '../lib/store';
 import { cityInfo } from '../data/cities';
@@ -153,4 +153,11 @@ export function longDate(s: string) { const d = pd(s); const w = WDL[d.getDay()]
 
 export function Empty({ icon, title, children }: { icon?: React.ReactNode; title: string; children?: React.ReactNode }) {
   return <div className="empty">{icon}<b>{title}</b>{children && <div className="muted">{children}</div>}</div>;
+}
+
+/** Ícone do meio de transporte (trem, ônibus, barco, carro ou avião). */
+export function ModeIcon({ mode, size = 18 }: { mode?: string; size?: number }) {
+  const m = (mode || '').toLowerCase();
+  const I = /trem|eurostar|train/.test(m) ? TrainFront : /ônibus|onibus|bus/.test(m) ? Bus : /ferry|barco/.test(m) ? Ship : /carro|transfer|uber|táxi/.test(m) ? Car : Plane;
+  return <I size={size} aria-label={mode || 'Avião'} />;
 }

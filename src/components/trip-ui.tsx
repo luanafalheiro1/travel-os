@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Loader2, Search, Trash2, Upload, X } from 'lucide-react';
 import { photoURL, savePhotoBlob, shrinkImage, update, useDB } from '../lib/store';
-import { cachedPhoto, photoFor, photosFor, useMaps } from '../lib/gmaps';
+import { cachedCover, cachedPhoto, photoFor, photosFor, useMaps } from '../lib/gmaps';
 import { useWeather, wxLabel } from '../lib/weather';
 import { cityInfo } from '../data/cities';
 import { cls, timeIn, uid } from '../lib/util';
@@ -16,12 +16,12 @@ function grad(s: string) {
 
 export function useCoverSrc(cover: Cover | undefined, q: string | undefined, width = 1400) {
   const { status } = useMaps();
-  const [src, setSrc] = useState<string | null>(() => (!cover && q ? cachedPhoto(q) : null));
+  const [src, setSrc] = useState<string | null>(() => cover?.kind === 'google' ? cachedCover(cover.q, cover.idx, width) : (!cover && q ? cachedPhoto(q) : null));
   useEffect(() => {
     let live = true;
     const set = (u: string | null) => live && setSrc(u);
     if (cover?.kind === 'local') photoURL(cover.id).then(set);
-    else if (cover?.kind === 'google') { if (status === 'ready') photosFor(cover.q, 10, width).then(a => set(a[cover.idx] || a[0] || null)); }
+    else if (cover?.kind === 'google') { const c = cachedCover(cover.q, cover.idx, width); if (c) set(c); else if (status === 'ready') photosFor(cover.q, 10, width).then(a => set(a[cover.idx] || a[0] || null)); }
     else if (q) { const c = cachedPhoto(q); if (c) set(c); else if (status === 'ready') photoFor(q, width).then(set); }
     else set(null);
     return () => { live = false; };

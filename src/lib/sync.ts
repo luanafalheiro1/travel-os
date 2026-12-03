@@ -151,6 +151,7 @@ function subscribe(space: string) {
 
 /** Busca o que mudou na nuvem desde a última vez e aplica aqui. */
 let pulling = false, pullAgain = false;
+let localKeys: Set<string> | null = null;
 async function pull(full = false) {
   const c = supa(); if (!c || !mem.space || !store) return;
   if (pulling) { pullAgain = true; return; }
@@ -172,6 +173,7 @@ async function pull(full = false) {
       store.set(compose(parts, store.get()));
       applyingRemote = false;
     }
+    localKeys = new Set([...(localKeys || []), ...Object.keys(decompose(store.get()))]);
     setUI({ status: 'ok', last: Date.now() });
   } catch (e) { setUI({ status: navigator.onLine ? 'error' : 'offline', error: (e as Error).message }); }
   pulling = false;
@@ -186,10 +188,13 @@ async function pushAll() { mem.hashes = {}; await push(); }
 async function push() {
   const c = supa(); if (!c || !mem.space || !store) return;
   const parts = decompose(store.get());
+  // só apaga na nuvem o que este aparelho tinha e removeu de verdade (um aparelho ou aba
+  // desatualizado não pode apagar o que nunca recebeu)
+  const prev = localKeys; localKeys = new Set(Object.keys(parts));
   const rows: { space_id: string; key: string; value: unknown; deleted: boolean; updated_at: string }[] = [];
   const now = new Date().toISOString();
   for (const [k, v] of Object.entries(parts)) { const hv = h(v); if (mem.hashes[k] !== hv) rows.push({ space_id: mem.space, key: k, value: v, deleted: false, updated_at: now }); }
-  for (const k of Object.keys(mem.hashes)) if (!(k in parts)) rows.push({ space_id: mem.space, key: k, value: null, deleted: true, updated_at: now });
+  if (prev) for (const k of prev) if (!(k in parts) && k in mem.hashes) rows.push({ space_id: mem.space, key: k, value: null, deleted: true, updated_at: now });
   setUI({ pending: rows.length });
   if (!rows.length) return;
   if (!navigator.onLine) { setUI({ status: 'offline' }); return; }

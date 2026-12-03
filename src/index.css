@@ -992,3 +992,34 @@ body { background: var(--bg); }
 .mymaps-frame { width: 100%; height: 480px; border: 0; border-radius: 16px; background: var(--surface-2); }
 .tmap-mymaps { grid-column: 1 / -1; }
 @media (max-width: 860px) { .mymaps-frame { height: 380px; } }
+
+/* nada de arrastar para o lado no celular: as listas de botões quebram em linhas */
+@media (max-width: 860px) { .chips-row.scroll { flex-wrap: wrap; overflow: visible; } }
+
+/* onde comer: prioridade e foto */
+.eat-group { font-size: 15px; margin: 10px 2px 2px; display: flex; gap: 6px; align-items: baseline; }
+.eat-img { width: 76px; height: 76px; border-radius: 14px; flex: none; position: relative; overflow: hidden; }
+.eat-img img { width: 100%; height: 100%; object-fit: cover; }
+.eat-img .eat-n { position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; font-size: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.prio-btn { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 4px 10px; cursor: pointer; color: var(--muted); font-size: 12.5px; font-family: inherit; }
+.prio-btn.on.must { background: #fde3dc; color: #b23b1e; border-color: #e07a5f; font-weight: 700; }
+.prio-btn.on.want { background: #fdf0d5; color: #8a5a00; border-color: #d9a441; font-weight: 700; }
+.prio-btn.on.meh { background: var(--surface-2); color: var(--ink-2); border-color: var(--line-2); font-weight: 700; }
+@media (max-width: 520px) { .eat-img { width: 62px; height: 62px; } .prio-btn { font-size: 12px; padding: 4px 8px; } }
+
+/* compras: foto, notas e comentários */
+.buy-img { height: 140px; margin: -14px -14px 2px; border-radius: var(--r) var(--r) 0 0; overflow: hidden; }
+.buy-img img { width: 100%; height: 100%; object-fit: cover; }
+.buy-note { width: 100%; border: 1px dashed var(--line-2); border-radius: 12px; padding: 8px 10px; font: inherit; font-size: 13.5px; background: var(--surface-2); resize: vertical; min-height: 38px; color: var(--ink); }
+.buy-cmts { display: grid; gap: 6px; }
+.cmt { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; background: var(--surface-2); border-radius: 12px; padding: 6px 10px; font-size: 13.5px; }
+.cmt.mine { background: var(--primary-soft); }
+.cmt-who { font-weight: 700; font-size: 12.5px; }
+.cmt-txt { flex: 1; min-width: 0; word-break: break-word; }
+.emoji-row { display: flex; flex-wrap: wrap; gap: 2px; }
+.emoji-row button { border: 0; background: none; font-size: 20px; padding: 2px 4px; cursor: pointer; border-radius: 8px; }
+.emoji-row button:hover { background: var(--surface-2); }
+.buy-sum-link { background: var(--surface-2); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; color: inherit; }
+.buy-sum-link small { color: var(--muted); font-weight: 600; font-size: 12px; }
+.buy-sum-link b { font-family: 'Bricolage Grotesque', sans-serif; font-size: 22px; }
+.page-loading { min-height: 50vh; }

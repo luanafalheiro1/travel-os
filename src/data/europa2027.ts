@@ -1,3 +1,4 @@
+import { dedupeSheet } from '../lib/sheetMerge';
 import { patchEats } from './eats2027';
 import type { Category, CheckGroup, DB, Day, Expense, Finance, Item, Leg, Purchase, Stay } from '../types';
 import { uid } from '../lib/util';
@@ -367,7 +368,10 @@ function patchV9(db: DB): DB {
   return { ...db, settings: old ? { ...db.settings, spaceName: 'Pelu Mundo' } : db.settings, patches: [...done, 'nome-pelu-mundo'] };
 }
 
-export function patchAll(db: DB): DB { return patchEats(patchV9(patchV8(patchV7(patchV6(patchV5(patchV4(patchV3(patch2027(db))))))))); }
+export function patchAll(db: DB): DB { return fixSheetDupes(patchEats(patchV9(patchV8(patchV7(patchV6(patchV5(patchV4(patchV3(patch2027(db)))))))))); }
+
+/** Sempre ao abrir: junta itens da planilha que duplicaram gastos do app. */
+function fixSheetDupes(db: DB): DB { return { ...db, trips: db.trips.map(dedupeSheet) }; }
 
 type X = [cat: Expense['cat'], name: string, value: number, currency: Expense['currency'], date?: string, note?: string];
 const ex = (status: Expense['status']) => ([cat, name, value, currency, date, note]: X): Expense => ({ id: uid(), cat, name, value, currency, date, note, status });

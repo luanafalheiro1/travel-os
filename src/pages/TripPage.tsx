@@ -8,7 +8,7 @@ import { useMaps } from '../lib/gmaps';
 import { cityInfo, flag } from '../data/cities';
 import { diffDays, fmtDM, fmtRange, fmtShort, gmPlace, today } from '../lib/util';
 import { STATUSES, type Status, type Trip } from '../types';
-import { GPhoto, LiveTimes } from '../components/bits';
+import { GPhoto, LiveTimes, ModeIcon } from '../components/bits';
 import { CoverImg, CoverPicker, LiveCountdown } from '../components/trip-ui';
 import Documents from './trip/Documents';
 import Purchases from './trip/Purchases';
@@ -146,7 +146,7 @@ function Overview({ t }: { t: Trip }) {
           <div className="row"><h2>Transportes</h2><span className="sp" /><Link className="btn btn-sm" to={`/viagem/${t.id}/reservas`}>Gerenciar</Link></div>
           {t.legs.map(l => (
             <div key={l.id} className="leg static">
-              <span className="leg-ic"><Plane size={18} /></span>
+              <span className="leg-ic"><ModeIcon mode={l.mode} /></span>
               <span className="leg-pt"><b>{l.dep || '—'}</b><small>{fmtShort(l.date)}</small><small>{l.from}</small></span>
               <span className="leg-line"><small>{l.mode}</small><i /></span>
               <span className="leg-pt right"><b>{l.arr || '—'}</b><small>{fmtShort(l.arrDate || l.date)}</small><small>{l.to}</small></span>

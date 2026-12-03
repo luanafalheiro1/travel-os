@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState , lazy, Suspense } from 'react';
 import { HashRouter, NavLink, Route, Routes, useLocation, useMatch } from 'react-router-dom';
 import { Compass, Heart, Home as HomeIcon, Images, LayoutGrid, Luggage, MapPinned, Moon, PiggyBank, Plane, ReceiptText, Settings as Cog, Sun, WifiOff, X } from 'lucide-react';
 import { update, useDB } from './lib/store';
@@ -8,16 +8,16 @@ import { fillMissingTz } from './data/cities';
 import { today } from './lib/util';
 import Home from './pages/Home';
 import Trips from './pages/Trips';
-import TripPage from './pages/TripPage';
-import Places from './pages/Places';
-import Explore from './pages/Explore';
-import Settings from './pages/Settings';
-import Mural from './pages/Mural';
-import Memories from './pages/Memories';
-import Flights from './pages/Flights';
-import Spend from './pages/Spend';
+const TripPage = lazy(() => import('./pages/TripPage'));
+const Places = lazy(() => import('./pages/Places'));
+const Explore = lazy(() => import('./pages/Explore'));
+const Settings = lazy(() => import('./pages/Settings'));
+const Mural = lazy(() => import('./pages/Mural'));
+const Memories = lazy(() => import('./pages/Memories'));
+const Flights = lazy(() => import('./pages/Flights'));
+const Spend = lazy(() => import('./pages/Spend'));
 import Goals from './pages/Goals';
-import Guide from './pages/Guide';
+const Guide = lazy(() => import('./pages/Guide'));
 
 const ToastCtx = createContext<(m: string) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
@@ -85,7 +85,7 @@ function Shell() {
   const [more, setMore] = useState(false);
   const moreActive = [...NAV.filter(n => n.more), ...EXTRA].some(n => loc.pathname.startsWith(n.to));
   // guia público: página limpa, sem o menu do app
-  if (loc.pathname.startsWith('/guia/')) return <main className="guide-page"><Routes><Route path="/guia/:gid" element={<Guide />} /></Routes></main>;
+  if (loc.pathname.startsWith('/guia/')) return <main className="guide-page"><Suspense fallback={<div className="page-loading" />}><Routes><Route path="/guia/:gid" element={<Guide />} /></Routes></Suspense></main>;
   return (
     <>
       <header className="topbar">
@@ -102,6 +102,7 @@ function Shell() {
       </header>
       {!online && <div className="offline-bar" role="status"><WifiOff size={15} />Sem internet. Roteiro, reservas, documentos e fotos continuam aqui; mapas, fotos do Google, clima e câmbio voltam quando a conexão voltar.</div>}
       <main className="page">
+        <Suspense fallback={<div className="page-loading" aria-label="Carregando" />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/viagens" element={<Trips />} />
@@ -117,6 +118,7 @@ function Shell() {
           <Route path="/metas" element={<Goals />} />
           <Route path="*" element={<Home />} />
         </Routes>
+        </Suspense>
       </main>
       <nav className="bottomnav">
         {NAV.filter(n => !n.more).map(n => <NavLink key={n.to} to={n.to} end={n.end}><n.icon size={21} /><span>{n.label}</span></NavLink>)}
@@ -140,3 +142,6 @@ export default function App() {
     </ToastCtx.Provider>
   );
 }
+
+// carrega a tela da viagem em segundo plano, para abrir na hora quando tocarem
+if (typeof window !== 'undefined') { const pre = () => { import('./pages/TripPage'); }; ('requestIdleCallback' in window) ? (window as any).requestIdleCallback(pre, { timeout: 3000 }) : setTimeout(pre, 1500); }

@@ -16,9 +16,11 @@ export function stayExpense(t: Trip, s: Stay): Expense | undefined {
 export default function StayPay({ t, s }: { t: Trip; s: Stay }) {
   const toast = useToast();
   if (!s.booked) return <span className="tag warn">A reservar</span>;
+  // sem marcação no app, vale o que está no Financeiro (a planilha marca de verde o que foi pago)
+  const paid = s.paid ?? stayExpense(t, s)?.status === 'pago';
   const toggle = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const v = !s.paid; let msg = '';
+    const v = !paid; let msg = '';
     updateTrip(t.id, tr => {
       const st = tr.stays.find(x => x.id === s.id); if (!st) return;
       st.paid = v;
@@ -33,7 +35,7 @@ export default function StayPay({ t, s }: { t: Trip; s: Stay }) {
     });
     if (msg) toast(msg);
   };
-  return s.paid
+  return paid
     ? <button className="tag ok tag-btn" onClick={toggle} title="Toque para voltar a esperando pagamento"><Check size={13} />Pago</button>
     : <button className="tag tag-wait tag-btn" onClick={toggle} title="Toque quando pagarem"><Clock3 size={13} />Esperando pagamento</button>;
 }

@@ -9,13 +9,15 @@ import type { Currency, Item, Leg, Stay, Trip } from '../../types';
 import { lookupFlight, type FlightInfo } from '../../lib/flights';
 import { money } from '../../lib/fx';
 import GMap, { type MapMarker } from '../../components/GMap';
-import { GPhoto, LocalPhoto, longDate } from '../../components/bits';
+import { GPhoto, LocalPhoto, ModeIcon, longDate } from '../../components/bits';
 import { PlaceDrawer } from '../../components/places';
 import { DAY_COLORS, conflicts, coord, locateItems } from './Itinerary';
 import { useToast } from '../../App';
 import ImportBooking from './ImportBooking';
 import StayPay from '../../components/StayPay';
 import MyMaps from './MyMaps';
+import { BuyCard } from './Purchases';
+import { useFx } from '../../lib/fx';
 
 /* ================= Calendário da viagem ================= */
 export function TripCalendar({ t }: { t: Trip }) {
@@ -145,7 +147,7 @@ export function Bookings({ t }: { t: Trip }) {
         {t.legs.map(l => (
           <div key={l.id} className="leg-wrap">
             <button className="leg" onClick={() => setEditLeg(l)}>
-              <span className="leg-ic"><Plane size={18} /></span>
+              <span className="leg-ic"><ModeIcon mode={l.mode} /></span>
               <span className="leg-pt"><b>{l.dep || '—'}</b><small>{fmtShort(l.date)}</small><small>{l.from}{l.fromCode ? ` (${l.fromCode})` : ''}</small></span>
               <span className="leg-line"><small>{[l.mode, l.number, l.company].filter(Boolean).join(' · ')}</small><i /></span>
               <span className="leg-pt right"><b>{l.arr || '—'}</b><small>{fmtShort(l.arrDate || l.date)}</small><small>{l.to}{l.toCode ? ` (${l.toCode})` : ''}</small></span>
@@ -163,6 +165,7 @@ export function Bookings({ t }: { t: Trip }) {
         {!t.legs.length && <p className="muted">Nenhum trajeto cadastrado.</p>}
       </section>
       {editStay && <StayForm t={t} s={editStay} onClose={() => setEditStay(null)} />}
+      <BoughtList t={t} />
       {editLeg && <LegForm t={t} l={editLeg} onClose={() => setEditLeg(null)} />}
       {imp && <ImportBooking t={t} onClose={() => setImp(false)} onStay={s => { setImp(false); setEditStay(s); }} onLeg={l => { setImp(false); setEditLeg(l); }} />}
     </div>
@@ -437,4 +440,18 @@ function LiveStatus({ l }: { l: Leg }) {
   if (!info) return <button className="btn btn-sm btn-ghost" disabled={busy} onClick={async () => { setBusy(true); try { setInfo(await lookupFlight(l.number!, l.date)); } catch { /* sem dados */ } setBusy(false); }}>{busy ? <Loader2 className="spin" size={14} /> : <Radar size={14} />}Status do voo</button>;
   const late = info.depActual && l.dep && info.depActual > l.dep;
   return <span className={'tag ' + (info.status === 'Cancelado' ? 'bad' : late ? 'warn' : 'ok')}>{info.status}{late ? ` · sai ${info.depActual}` : ''}{info.fromTerminal ? ` · T${info.fromTerminal}` : ''}{info.fromGate ? ` · portão ${info.fromGate}` : ''}</span>;
+}
+
+/** Passeios, ingressos e bilhetes já comprados (saem de Compras e preços e ficam aqui). */
+function BoughtList({ t }: { t: Trip }) {
+  const fx = useFx(); const toast = useToast();
+  const list = (t.purchases || []).filter(p => p.status === 'comprado').sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
+  if (!list.length) return null;
+  const set = (id: string) => (fn: (p: NonNullable<Trip['purchases']>[number]) => void) => updateTrip(t.id, tr => { const p = tr.purchases?.find(x => x.id === id); if (p) fn(p); });
+  return (
+    <section className="stack">
+      <div className="row"><h2>Passeios e ingressos comprados</h2><span className="sp" /><span className="muted small">{list.length}</span></div>
+      <div className="buy-grid">{list.map(p => <BuyCard key={p.id} p={p} t={t} set={set(p.id)} fx={fx} toast={toast} />)}</div>
+    </section>
+  );
 }

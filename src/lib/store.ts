@@ -55,6 +55,12 @@ export function useDB(): DB {
 
 export function replaceDB(db: DB) { state = db; persist(); subs.forEach(f => f()); }
 
+// outra aba do app gravou: usa a versão dela (evita uma aba antiga sobrescrever a nova)
+window.addEventListener('storage', e => {
+  if (e.key !== KEY || !e.newValue) return;
+  try { state = JSON.parse(e.newValue); subs.forEach(f => f()); } catch { /* ignora */ }
+});
+
 // liga a sincronização com a nuvem (se estiver configurada e a pessoa tiver entrado)
 initSync({ get: () => state, set: replaceDB, subscribe: fn => { subs.add(fn); return () => subs.delete(fn); } });
 export function resetDB() { state = seed(); persist(); subs.forEach(f => f()); }
@@ -64,7 +70,8 @@ const urlCache = new Map<string, string>();
 export async function savePhotoBlob(id: string, blob: Blob) { await idbSet('photo:' + id, blob); }
 export async function photoURL(id: string): Promise<string | null> {
   if (urlCache.has(id)) return urlCache.get(id)!;
-  const b = (await idbGet<Blob>('photo:' + id)) || await fetchFile('photo', id);
+  let b = await idbGet<Blob>('photo:' + id);
+  if (!b) { b = (await fetchFile('photo', id)) || undefined; if (b) idbSet('photo:' + id, b).catch(() => {}); }
   if (!b) return null;
   const u = URL.createObjectURL(b);
   urlCache.set(id, u);

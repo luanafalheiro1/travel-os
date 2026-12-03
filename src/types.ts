@@ -154,6 +154,8 @@ export interface Purchase {
   prices: PricePoint[];
   paid?: { value: number; currency: Currency };
   note?: string;
+  /** conversa do casal sobre o passeio (com emojis) */
+  comments?: { id: string; who: string; text: string; ts: number }[];
 }
 
 /** Financeiro da viagem: o que já foi pago, o que está previsto e as compras de moeda. */
@@ -175,6 +177,8 @@ export interface Expense {
   /** hospedagem ligada a este gasto, e se foi marcada como paga no app (a planilha não desfaz) */
   stay?: string;
   manualPaid?: boolean;
+  /** item da planilha ligado a este gasto (para não duplicar) */
+  sheetRef?: string;
   /** de onde saiu o dinheiro: Wise, Revolut, dinheiro... */
   via?: string;
   /** gasto feito durante a viagem (Gastei, Atalho do iPhone ou extrato) */
@@ -193,6 +197,8 @@ export interface Settle { id: string; date: string; from: string; to: string; va
 export interface Eat {
   id: string; name: string; city: string; note?: string; q?: string; geo?: Geo; placeId?: string; address?: string;
   votes?: Record<string, 'up' | 'down' | 'love'>; by?: string; visited?: boolean; price?: string; ts: number;
+  /** prioridade do casal: precisamos ir, vontade, não muita */
+  prio?: 'must' | 'want' | 'meh'; prioBy?: string;
 }
 export interface FxBuy { id: string; date: string; brl: number; amount: number; currency: Currency; where?: string }
 export interface Finance { expenses: Expense[]; fx: FxBuy[]; budget?: number; settles?: Settle[]; daily?: number }

@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { CheckCircle2, ExternalLink, Plus, Search, Ticket, TrainFront, TrendingDown, TrendingUp, X } from 'lucide-react';
+import { CheckCircle2, ExternalLink, MessageCircle, Plus, Search, Send, Ticket, TrainFront, TrendingDown, TrendingUp, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { GPhoto } from '../../components/bits';
+import { useMe } from '../../lib/me';
 import { updateTrip } from '../../lib/store';
 import { CURS, SYM, brl, money, toBRL, useFx, type Cur } from '../../lib/fx';
 import { cls, fmtDM, norm, today, uid } from '../../lib/util';
@@ -39,7 +42,7 @@ export default function Purchases({ t }: { t: Trip }) {
   const toast = useToast();
   const list = t.purchases || [];
   const [adding, setAdding] = useState<Purchase['kind'] | null>(null);
-  const [filter, setFilter] = useState<'todos' | 'pesquisando' | 'comprado'>('todos');
+
   const set = (id: string, fn: (p: Purchase) => void) => updateTrip(t.id, tr => { const p = tr.purchases?.find(x => x.id === id); if (p) fn(p); });
 
   const bought = list.filter(p => p.status === 'comprado');
@@ -52,27 +55,23 @@ export default function Purchases({ t }: { t: Trip }) {
       <section className="card pad stack-sm">
         <div className="row wrap">
           <div><span className="eyebrow">Para não esquecer nada</span><h2>Compras e preços</h2></div>
-          <span className="sp" />
-          <div className="seg" role="tablist">
-            {(['todos', 'pesquisando', 'comprado'] as const).map(f => <button key={f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>{f === 'todos' ? 'Todos' : f === 'pesquisando' ? 'A comprar' : 'Comprados'}</button>)}
-          </div>
         </div>
         <p className="muted small">Cada vez que vocês olharem o preço no GetYourGuide, no site oficial ou na Omio, registrem aqui. O app guarda o histórico, mostra o menor preço encontrado e converte para reais pelo câmbio do dia.</p>
         <div className="buy-sum">
           <div><small>A comprar</small><b>{open.length}</b><span className="muted small">{toSpend ? `≈ ${brl(toSpend)} pelos menores preços` : 'sem preços ainda'}</span></div>
-          <div><small>Comprados</small><b>{bought.length}</b><span className="muted small">{spent ? `≈ ${brl(spent)} registrados` : 'valores não registrados'}</span></div>
+          <Link to={`/viagem/${t.id}/reservas`} className="buy-sum-link"><small>Comprados (ficam em Reservas)</small><b>{bought.length}</b><span className="muted small">{spent ? `≈ ${brl(spent)} · ver em Reservas` : 'ver em Reservas'}</span></Link>
           {fx && <div><small>Câmbio de {fmtDM(fx.date)}</small><b className="mono">€ {fx.brl.EUR.toFixed(2).replace('.', ',')}</b><span className="muted small">£ {fx.brl.GBP.toFixed(2).replace('.', ',')} · CHF {fx.brl.CHF.toFixed(2).replace('.', ',')}</span></div>}
         </div>
       </section>
 
       {GROUPS.map(g => {
-        const items = list.filter(p => p.kind === g.kind && (filter === 'todos' || p.status === filter))
-          .sort((a, b) => (a.status === b.status ? 0 : a.status === 'pesquisando' ? -1 : 1) || (a.date || '9').localeCompare(b.date || '9'));
+        const items = list.filter(p => p.kind === g.kind && p.status !== 'comprado')
+          .sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
         return (
           <section key={g.kind} className="stack-sm">
             <div className="row"><h3 className="row"><g.icon size={18} />{g.title}</h3><span className="muted small">{g.hint}</span><span className="sp" />
               <button className="btn btn-sm" onClick={() => setAdding(g.kind)}><Plus size={14} />Adicionar</button></div>
-            {!items.length && <p className="muted small">Nada aqui ainda.</p>}
+            {!items.length && <p className="muted small">Nada a comprar aqui. Os comprados estão em Reservas.</p>}
             <div className="buy-grid">{items.map(p => <BuyCard key={p.id} p={p} t={t} set={fn => set(p.id, fn)} fx={fx} toast={toast} />)}</div>
           </section>
         );
@@ -82,7 +81,7 @@ export default function Purchases({ t }: { t: Trip }) {
   );
 }
 
-function BuyCard({ p, t, set, fx, toast }: { p: Purchase; t: Trip; set: (fn: (p: Purchase) => void) => void; fx: ReturnType<typeof useFx>; toast: (s: string) => void }) {
+export function BuyCard({ p, t, set, fx, toast }: { p: Purchase; t: Trip; set: (fn: (p: Purchase) => void) => void; fx: ReturnType<typeof useFx>; toast: (s: string) => void }) {
   const [price, setPrice] = useState(false);
   const [paid, setPaid] = useState(false);
   const low = lowest(p.prices, fx);
@@ -91,7 +90,8 @@ function BuyCard({ p, t, set, fx, toast }: { p: Purchase; t: Trip; set: (fn: (p:
   const diff = last && prev && last.currency === prev.currency ? last.value - prev.value : 0;
   const done = p.status === 'comprado';
   return (
-    <article className={cls('buy card', done && 'is-done')}>
+    <article className="buy card">
+      <GPhoto q={`${p.name}${p.city ? ', ' + p.city : ''}`} className="buy-img" width={700} />
       <div className="row wrap" style={{ alignItems: 'start' }}>
         <div className="stack-xs" style={{ flex: 1, minWidth: 0 }}>
           <b className="buy-name">{p.name}</b>
@@ -112,7 +112,8 @@ function BuyCard({ p, t, set, fx, toast }: { p: Purchase; t: Trip; set: (fn: (p:
       {!done && last && p.prices.length === 1 && last.currency !== 'BRL' && <p className="muted small">≈ {brl(toBRL(fx, last.value, last.currency))} pelo câmbio de hoje</p>}
       {!done && !last && <p className="muted small">Nenhum preço registrado ainda.</p>}
       {!done && <SiteCompare p={p} fx={fx} />}
-      {p.note && <p className="muted small">{p.note}</p>}
+      <textarea className="buy-note" rows={1} defaultValue={p.note} placeholder="📝 Notas (horário, o que levar, dica…)" onBlur={e => { const v = e.target.value.trim(); if (v !== (p.note || '')) set(q => { q.note = v || undefined; }); }} />
+      <Comments p={p} set={set} />
       {p.prices.length > 0 && <details className="small"><summary className="muted">Histórico ({p.prices.length})</summary>
         <ul className="price-log">{[...p.prices].reverse().map(x => <li key={x.id}><span className="mono">{fmtDM(x.date)}</span><b>{money(x.value, x.currency)}</b><span className="muted">{x.site}</span>
           <button className="icon-btn" aria-label="Apagar este preço" onClick={() => set(q => { q.prices = q.prices.filter(y => y.id !== x.id); })}><X size={13} /></button></li>)}</ul></details>}
@@ -199,6 +200,36 @@ function SiteCompare({ p, fx }: { p: Purchase; fx: ReturnType<typeof useFx> }) {
         <span key={site} className={cls('cmp-chip', site === best && 'best')}><small>{site}</small><b>{money(x.value, x.currency)}</b>{site === best && <em>mais barato</em>}</span>
       ))}</div>}
       {others.length > 0 && <small className="muted">Comparar em: {others.map((s, i) => <span key={s}>{i ? ' · ' : ''}<a href={searchLink(p, s)} target="_blank" rel="noopener">{s}</a></span>)}</small>}
+    </div>
+  );
+}
+
+const EMOJIS = ['😍', '🤩', '👍', '❤️', '😂', '😬', '💸', '⏰', '📸', '🍷', '✅', '🙏'];
+
+/** Comentários do casal no passeio, com emojis rápidos. */
+function Comments({ p, set }: { p: Purchase; set: (fn: (p: Purchase) => void) => void }) {
+  const [me] = useMe();
+  const [txt, setTxt] = useState('');
+  const [open, setOpen] = useState(false);
+  const list = p.comments || [];
+  const send = (text: string) => { const v = text.trim(); if (!v) return; set(q => { q.comments = [...(q.comments || []), { id: uid(), who: me, text: v, ts: Date.now() }]; }); setTxt(''); };
+  return (
+    <div className="buy-cmts">
+      {list.map(c => (
+        <div key={c.id} className={cls('cmt', c.who === me && 'mine')}>
+          <span className="cmt-who">{c.who}</span><span className="cmt-txt">{c.text}</span>
+          <small className="muted">{new Date(c.ts).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small>
+          {c.who === me && <button className="icon-btn sm" aria-label="Apagar comentário" onClick={() => set(q => { q.comments = (q.comments || []).filter(x => x.id !== c.id); })}><X size={12} /></button>}
+        </div>
+      ))}
+      {!open && <button className="btn btn-sm btn-ghost" style={{ alignSelf: 'start' }} onClick={() => setOpen(true)}><MessageCircle size={14} />{list.length ? 'Responder' : 'Comentar'}</button>}
+      {open && <>
+        <div className="emoji-row">{EMOJIS.map(e => <button key={e} type="button" onClick={() => setTxt(x => x + e)} aria-label={'Emoji ' + e}>{e}</button>)}</div>
+        <form className="row" onSubmit={ev => { ev.preventDefault(); send(txt); }}>
+          <input value={txt} onChange={e => setTxt(e.target.value)} placeholder="Escreva um comentário…" maxLength={400} autoFocus style={{ flex: 1, minWidth: 0 }} />
+          <button className="btn btn-primary btn-sm" disabled={!txt.trim()} aria-label="Enviar"><Send size={14} /></button>
+        </form>
+      </>}
     </div>
   );
 }

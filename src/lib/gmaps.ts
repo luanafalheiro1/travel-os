@@ -164,7 +164,7 @@ const inflight = new Map<string, Promise<string | null>>();
 
 export function cachedPhoto(q: string): string | null {
   const c = photoCache[q];
-  return c && Date.now() - c.at < 3 * 864e5 ? c.uri : null;
+  return c && Date.now() - c.at < 30 * 864e5 ? c.uri : null;
 }
 
 export function photoFor(q: string, width = 1200): Promise<string | null> {
@@ -189,7 +189,10 @@ export function photoFor(q: string, width = 1200): Promise<string | null> {
 }
 
 /** Várias fotos de um lugar (para escolher a capa). */
-const multiCache = new Map<string, string[]>();
+const MULTI_KEY = 'travelos:photos-multi:v1';
+const multiCache = new Map<string, string[]>(Object.entries((() => { try { const o = JSON.parse(localStorage.getItem(MULTI_KEY) || '{}'); return Object.fromEntries(Object.entries(o).filter(([, v]: any) => Date.now() - v.at < 30 * 864e5).map(([k, v]: any) => [k, v.u])); } catch { return {}; } })()) as [string, string[]][]);
+/** Foto escolhida como capa, já guardada (abre sem precisar carregar o Google Maps). */
+export function cachedCover(q: string, idx: number, width = 1200): string | null { return multiCache.get(q + '|' + width)?.[idx] || multiCache.get(q + '|' + width)?.[0] || null; }
 export async function photosFor(q: string, n = 10, width = 1200): Promise<string[]> {
   const k = q + '|' + width;
   if (multiCache.has(k)) return multiCache.get(k)!;
@@ -198,6 +201,7 @@ export async function photosFor(q: string, n = 10, width = 1200): Promise<string
     const { places } = await limit(() => Place.searchByText({ textQuery: q, fields: ['id', 'photos'], maxResultCount: 1 }));
     const out = (places[0]?.photos || []).slice(0, n).map(ph => ph.getURI({ maxWidth: width }));
     multiCache.set(k, out);
+    try { const o = JSON.parse(localStorage.getItem(MULTI_KEY) || '{}'); o[k] = { u: out, at: Date.now() }; const ks = Object.keys(o); if (ks.length > 60) delete o[ks[0]]; localStorage.setItem(MULTI_KEY, JSON.stringify(o)); } catch { /* cheio */ }
     return out;
   } catch { return []; }
 }

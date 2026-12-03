@@ -78,7 +78,7 @@ const CITY_Q: Record<string, string> = { 'Londres': 'London', 'Manchester': 'Man
 /** v10: "Onde comer" da Eurotrip 2027 com os lugares salvos no Google Maps. Não apaga nem repete nada. */
 export function patchEats(db: DB): DB {
   const done = db.patches || [];
-  if (done.includes('eats-gmaps-2027')) return db;
+  if (done.includes('eats-gmaps-2027-b')) return db; // b: devolve os lugares apagados por engano na sincronização de 02/12
   const trips = db.trips.map(t => {
     if (!/2027/.test(t.name)) return t;
     const have = new Set((t.eats || []).map(e => e.id));
@@ -89,5 +89,5 @@ export function patchEats(db: DB): DB {
     }));
     return add.length ? { ...t, eats: [...(t.eats || []), ...add] } : t;
   });
-  return { ...db, trips, patches: [...done, 'eats-gmaps-2027'] };
+  return { ...db, trips, patches: [...done, 'eats-gmaps-2027-b'] };
 }

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { CalendarPlus, Check, ExternalLink, Heart, MapPin, ThumbsDown, ThumbsUp, Trash2, UtensilsCrossed } from 'lucide-react';
+import { CalendarPlus, Check, ExternalLink, MapPin, Trash2, UtensilsCrossed } from 'lucide-react';
+import { GPhoto } from '../../components/bits';
 import { updateTrip } from '../../lib/store';
 import { cityInfo } from '../../data/cities';
 import { cls, distKm, fmtDM, fmtKm, gmPlace, gmSearch, uid } from '../../lib/util';
@@ -8,6 +9,19 @@ import { PlaceSearch, itemFrom } from '../../components/places';
 import GMap, { MapGate, type MapMarker } from '../../components/GMap';
 import { useMe } from '../../lib/me';
 import { useToast } from '../../App';
+
+/** Prioridade do lugar. Sem escolha ainda, usa os votos antigos (❤️ = precisamos ir, 👍 = vontade, 👎 = não muita). */
+export const PRIO = [
+  { k: 'must', label: 'Precisamos ir', emoji: '🔥' },
+  { k: 'want', label: 'Vontade de comer lá', emoji: '😋' },
+  { k: 'meh', label: 'Não muita', emoji: '😐' },
+] as const;
+type Prio = 'must' | 'want' | 'meh';
+export function prioOf(e: Eat): Prio | null {
+  if (e.prio) return e.prio;
+  const v = Object.values(e.votes || {});
+  return v.includes('love') ? 'must' : v.includes('up') ? 'want' : v.includes('down') ? 'meh' : null;
+}
 
 const coord = (i: { geo?: { lat: number; lng: number }; lat?: number; lng?: number }) => i.geo || null;
 
@@ -18,7 +32,7 @@ export default function Eats({ t }: { t: Trip }) {
   const cities = useMemo(() => [...new Set(t.days.map(d => d.city).filter(Boolean))], [t.days]);
   const eats = t.eats || [];
   const [city, setCity] = useState<string>(() => cities.find(c => eats.some(e => e.city === c)) || cities[0] || '');
-  const [sort, setSort] = useState<'love' | 'near' | 'new'>('love');
+  const [sort, setSort] = useState<'near' | 'new' | 'az'>('near');
   const [sel, setSel] = useState<string | null>(null);
   const daysHere = t.days.filter(d => d.city === city);
   const [day, setDay] = useState('');
@@ -28,11 +42,13 @@ export default function Eats({ t }: { t: Trip }) {
     if (!e.geo || !dayPts.length) return null;
     return dayPts.reduce<{ name: string; km: number } | null>((m, i) => { const km = distKm(e.geo!, i.geo); return !m || km < m.km ? { name: i.name, km } : m; }, null);
   };
-  const score = (e: Eat) => Object.values(e.votes || {}).reduce((s, v) => s + (v === 'love' ? 3 : v === 'up' ? 1 : -2), 0);
-  const list = eats.filter(e => e.city === city).sort((a, b) => sort === 'near' ? (nearest(a)?.km ?? 1e9) - (nearest(b)?.km ?? 1e9) : sort === 'love' ? score(b) - score(a) || b.ts - a.ts : b.ts - a.ts);
+  const rank = (e: Eat) => ({ must: 0, want: 1, meh: 3 } as Record<string, number>)[prioOf(e) || ''] ?? 2;
+  const list = eats.filter(e => e.city === city).sort((a, b) => rank(a) - rank(b) || (sort === 'near' ? (nearest(a)?.km ?? 1e9) - (nearest(b)?.km ?? 1e9) : sort === 'az' ? a.name.localeCompare(b.name) : b.ts - a.ts));
+  const groups = [...PRIO.slice(0, 2).map(p => ({ k: p.k as string, title: `${p.emoji} ${p.label}` })), { k: 'none', title: 'Ainda sem prioridade' }, { k: 'meh', title: '😐 Não muita' }]
+    .map(g => ({ ...g, items: list.filter(e => (prioOf(e) || 'none') === g.k) })).filter(g => g.items.length);
   const ci = cityInfo(city);
   const set = (id: string, fn: (e: Eat) => void) => updateTrip(t.id, tr => { const e = tr.eats?.find(x => x.id === id); if (e) fn(e); });
-  const vote = (e: Eat, v: 'up' | 'down' | 'love') => set(e.id, x => { x.votes = { ...(x.votes || {}) }; if (x.votes[me] === v) delete x.votes[me]; else x.votes[me] = v; });
+  const setPrio = (e: Eat, p: Prio) => set(e.id, x => { if (prioOf(x) === p) { x.prio = undefined; x.votes = {}; x.prioBy = undefined; } else { x.prio = p; x.prioBy = me; } });
   const markers: MapMarker[] = [
     ...list.filter(e => e.geo).map((e, k) => ({ id: e.id, pos: e.geo!, title: e.name, label: String(k + 1), color: '#E07A5F' })),
     ...dayPts.map(i => ({ id: 'it:' + i.id, pos: i.geo, title: `${i.name} (roteiro ${refDay ? fmtDM(refDay.date) : ''})`, color: '#5B7FC4', small: true })),
@@ -42,8 +58,8 @@ export default function Eats({ t }: { t: Trip }) {
     <div className="stack">
       <section className="card pad stack-sm">
         <div className="row wrap"><h2 className="row"><UtensilsCrossed size={20} />Onde comer</h2><span className="sp" />
-          <div className="seg">{([['love', 'Favoritos'], ['near', 'Mais perto'], ['new', 'Recentes']] as const).map(([k, l]) => <button key={k} className={sort === k ? 'on' : ''} onClick={() => setSort(k)}>{l}</button>)}</div></div>
-        <div className="chips-row scroll">{cities.map(c => <button key={c} className={cls('chip-btn', city === c && 'on')} onClick={() => { setCity(c); setDay(''); }}>{c} <small>{eats.filter(e => e.city === c).length}</small></button>)}</div>
+          <div className="seg">{([['near', 'Mais perto'], ['az', 'A a Z'], ['new', 'Recentes']] as const).map(([k, l]) => <button key={k} className={sort === k ? 'on' : ''} onClick={() => setSort(k)}>{l}</button>)}</div></div>
+        <div className="chips-row wrap">{cities.map(c => <button key={c} className={cls('chip-btn', city === c && 'on')} onClick={() => { setCity(c); setDay(''); }}>{c} <small>{eats.filter(e => e.city === c).length}</small></button>)}</div>
         <PlaceSearch bias={ci ? { lat: ci.lat, lng: ci.lng } : undefined} placeholder={`Restaurante, café, bar em ${city}…`} onPick={p => {
           updateTrip(t.id, tr => { tr.eats = [...(tr.eats || []), { id: uid(), name: p.name, city, geo: p.geo, placeId: p.placeId, address: p.address, q: p.address ? `${p.name}, ${p.address}` : `${p.name}, ${city}`, by: me, votes: { [me]: 'up' }, ts: Date.now() }]; });
           toast(`${p.name} entrou em Onde comer`);
@@ -54,24 +70,23 @@ export default function Eats({ t }: { t: Trip }) {
 
       <div className="eats">
         <div className="stack-sm">
-          {!list.length && <p className="muted center" style={{ padding: 20 }}>Nenhum lugar em {city} ainda. Busquem acima e votem: 👍 quero ir, ❤️ imperdível, 👎 não.</p>}
-          {list.map((e, k) => {
+          {!list.length && <p className="muted center" style={{ padding: 20 }}>Nenhum lugar em {city} ainda. Busquem acima e escolham a prioridade de cada um.</p>}
+          {groups.map(g => <div key={g.k} className="stack-sm"><h3 className="eat-group">{g.title} <small className="muted">{g.items.length}</small></h3>
+          {g.items.map(e => {
+            const k = list.indexOf(e);
             const n = nearest(e);
             return (
               <article key={e.id} className={cls('eat card', sel === e.id && 'on', e.visited && 'done')} onMouseEnter={() => setSel(e.id)}>
-                <span className="eat-n">{k + 1}</span>
+                <GPhoto q={e.q || `${e.name}, ${city}`} className="eat-img" width={300}><span className="eat-n">{k + 1}</span></GPhoto>
                 <div className="eat-b">
                   <b>{e.name}</b>
                   {e.address && <small className="muted">{e.address}</small>}
                   {n && <small className={n.km < 1 ? 'near-ok' : 'muted'}>📍 {fmtKm(n.km)} de {n.name}</small>}
                   <input className="eat-note" defaultValue={e.note} placeholder="Nota (ex.: barato, pedir a pizza de trufa)" onBlur={x => { if (x.target.value !== (e.note || '')) set(e.id, y => { y.note = x.target.value || undefined; }); }} />
                   <div className="row wrap" style={{ gap: 4 }}>
-                    {(['up', 'love', 'down'] as const).map(v => {
-                      const who = Object.entries(e.votes || {}).filter(([, x]) => x === v).map(([p]) => p);
-                      const Icon = v === 'up' ? ThumbsUp : v === 'love' ? Heart : ThumbsDown;
-                      return <button key={v} className={cls('vote', v, e.votes?.[me] === v && 'mine')} onClick={() => vote(e, v)} title={who.join(', ') || 'Votar'} aria-label={`${v === 'up' ? 'Quero ir' : v === 'love' ? 'Imperdível' : 'Não'}${who.length ? ': ' + who.join(' e ') : ''}`}>
-                        <Icon size={14} fill={v === 'love' && who.length ? 'currentColor' : 'none'} />{who.length > 0 && <small>{who.map(p => p[0]).join('')}</small>}</button>;
-                    })}
+                    {PRIO.map(p => <button key={p.k} className={cls('prio-btn', p.k, prioOf(e) === p.k && 'on')} onClick={() => setPrio(e, p.k)} title={prioOf(e) === p.k && e.prioBy ? `Escolhido por ${e.prioBy}` : p.label}>{p.emoji} {p.label}</button>)}
+                  </div>
+                  <div className="row wrap" style={{ gap: 4 }}>
                     <span className="sp" />
                     <a className="icon-btn sm" href={e.placeId ? gmPlace(e.name, e.placeId) : gmSearch(e.q || e.name)} target="_blank" rel="noopener" aria-label="Abrir no Google Maps"><ExternalLink size={14} /></a>
                     {refDay && <button className="icon-btn sm" title={`Levar para o roteiro de ${fmtDM(refDay.date)}`} aria-label="Levar para o roteiro" onClick={() => { updateTrip(t.id, tr => { const d = tr.days.find(x => x.date === refDay.date); if (d) d.items.push({ ...itemFrom({ name: e.name, placeId: e.placeId, geo: e.geo, address: e.address, type: 'restaurant' }), note: e.note }); }); toast(`${e.name} foi para o roteiro de ${fmtDM(refDay.date)}`); }}><CalendarPlus size={14} /></button>}
@@ -82,7 +97,7 @@ export default function Eats({ t }: { t: Trip }) {
                 </div>
               </article>
             );
-          })}
+          })}</div>)}
         </div>
         <div className="eats-map">
           <MapGate height={420}>
