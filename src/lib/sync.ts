@@ -295,6 +295,19 @@ export async function removeFile(kind: 'photo' | 'doc', id: string) {
 
 /* ---------- entrar, convidar, sair ---------- */
 export const APP_URL = 'https://luanafalheiro1.github.io/travel-os/';
+/** Senha da conta (criada depois de entrar com o Google). É o jeito de entrar no app da tela de início do iPhone,
+    que não recebe o login do Google feito no Safari. */
+export async function setPassword(pw: string) {
+  const c = supa(); if (!c) throw new Error('Sincronização não configurada.');
+  if (pw.length < 6) throw new Error('A senha precisa ter pelo menos 6 caracteres.');
+  const { error } = await c.auth.updateUser({ password: pw });
+  if (error) throw new Error(/same|different/i.test(error.message) ? 'Essa já é a sua senha. Pode usar no app.' : 'Não consegui salvar a senha: ' + error.message);
+}
+export async function signInPassword(email: string, pw: string) {
+  const c = supa(); if (!c) throw new Error('Sincronização não configurada.');
+  const { error } = await c.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: pw });
+  if (error) throw new Error(/invalid/i.test(error.message) ? 'E-mail ou senha errados. A senha é criada no Safari, depois de entrar com o Google.' : error.message);
+}
 export async function signInGoogle() {
   const c = supa(); if (!c) throw new Error('Sincronização não configurada.');
   const { error } = await c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: APP_URL, queryParams: { prompt: 'select_account' } } });

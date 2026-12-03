@@ -1,48 +1,50 @@
 import { useState } from 'react';
-import { Copy, KeyRound, Loader2, Smartphone } from 'lucide-react';
-import { handoffCode, isIOS, isStandalone, justLoggedIn, loginError, signInGoogle, useHandoff, useSync } from '../lib/sync';
+import { Check, KeyRound, Loader2, Smartphone } from 'lucide-react';
+import { isIOS, isStandalone, justLoggedIn, loginError, setPassword, signInGoogle, signInPassword, useSync } from '../lib/sync';
 import { GoogleG } from './SyncPanel';
 
 const SKIP = 'travelos:skip-login';
 
-/** Página de entrada: sem conta conectada, o app pede para entrar com o Google antes de mostrar qualquer coisa
-    (assim os dois sempre veem a mesma coisa). No iPhone, cuida da passagem do login do Safari para o app. */
+/** Criar a senha (no Safari ou no computador, já com o Google) para entrar no app do iPhone. */
+export function PasswordSetup({ onDone }: { onDone?: () => void }) {
+  const [pw, setPw] = useState(''); const [pw2, setPw2] = useState('');
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [ok, setOk] = useState(false);
+  if (ok) return (
+    <div className="gate-box"><p className="small"><Check size={15} /> <b>Senha criada.</b> Agora abra o Pelu Mundo pelo ícone da tela de início e entre com o seu e-mail e essa senha. Só precisa fazer isso uma vez.</p>
+      {onDone && <button className="btn btn-ghost small" onClick={onDone}>Continuar aqui</button>}</div>
+  );
+  return (
+    <form className="gate-box" onSubmit={async e => { e.preventDefault(); if (pw !== pw2) { setErr('As duas senhas não são iguais.'); return; } setBusy(true); setErr(''); try { await setPassword(pw); setOk(true); } catch (x) { setErr((x as Error).message); } setBusy(false); }}>
+      <p className="small"><KeyRound size={15} /> <b>Crie uma senha para o app do iPhone.</b> O app da tela de início não recebe o login do Google feito aqui, então nele você entra com e-mail e senha.</p>
+      <input type="password" autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} placeholder="Senha (mínimo 6 caracteres)" />
+      <input type="password" autoComplete="new-password" value={pw2} onChange={e => setPw2(e.target.value)} placeholder="Repita a senha" />
+      <button className="btn btn-primary" disabled={busy || pw.length < 6}>{busy && <Loader2 className="spin" size={16} />}Salvar senha</button>
+      {err && <p className="err small" style={{ margin: 0 }}>{err}</p>}
+    </form>
+  );
+}
+
+/** Página de entrada: sem conta conectada, o app pede para entrar antes de mostrar qualquer coisa
+    (assim os dois sempre veem a mesma coisa). */
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const s = useSync();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(() => loginError() || '');
-  const [code, setCode] = useState('');
-  const [copied, setCopied] = useState<string | null>(() => { try { return sessionStorage.getItem('travelos:handoff'); } catch { return null; } });
-  const [handoff, setHandoff] = useState(() => isIOS() && !isStandalone() && justLoggedIn());
+  const [email, setEmail] = useState(''); const [pw, setPw] = useState('');
+  const [setup, setSetup] = useState(() => isIOS() && !isStandalone() && justLoggedIn());
   const [skip, setSkip] = useState(() => { try { return sessionStorage.getItem(SKIP) === '1'; } catch { return false; } });
   const pwa = isStandalone(); const ios = isIOS();
-  const [showCode, setShowCode] = useState(false);
   const run = async (fn: () => Promise<void>) => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr((e as Error).message); } setBusy(false); };
 
-  // 1) acabou de entrar pelo Safari no iPhone: oferece levar o login para o app da tela de início
-  if (copied || (handoff && s.status !== 'signed-out')) {
+  // 1) acabou de entrar com o Google pelo Safari do iPhone: oferece criar a senha para o app
+  if (setup && s.status !== 'signed-out' && s.status !== 'connecting') {
     return (
       <div className="gate">
         <div className="gate-card">
           <span className="brand-mark big">✈</span>
-          {!copied ? <>
-            <h1>Pronto, você entrou{s.email ? <><br /><small>{s.email}</small></> : ''}</h1>
-            <p>Vocês usam o Pelu Mundo pelo ícone na tela de início do iPhone? Ele não enxerga o login feito aqui no Safari. Toque abaixo para levar o login para lá.</p>
-            <button className="btn btn-primary big" disabled={busy} onClick={() => run(async () => { const c = await handoffCode(); try { await navigator.clipboard.writeText(c); } catch { /* mostra na tela */ } setCopied(c); setTimeout(() => location.reload(), 600); })}><Copy size={18} />Copiar código para o app</button>
-            <button className="btn btn-ghost" onClick={() => { sessionStorage.removeItem('travelos:just-login'); setHandoff(false); }}>Vou usar aqui no Safari mesmo</button>
-          </> : <>
-            <h1>Código copiado</h1>
-            <ol className="gate-steps">
-              <li>Feche o Safari.</li>
-              <li>Abra o <b>Pelu Mundo</b> pelo ícone da tela de início.</li>
-              <li>Toque no campo <b>"Colar código do Safari"</b> e cole.</li>
-            </ol>
-            <button className="btn btn-primary big" onClick={() => { navigator.clipboard?.writeText(copied).catch(() => {}); }}><Copy size={18} />Copiar de novo</button>
-            <code className="gate-code">{copied.slice(0, 40)}…</code>
-            <p className="muted small">O código vale por cerca de 1 hora. Se der errado, entre de novo pelo Google aqui e gere outro.</p>
-            <button className="btn btn-ghost small" onClick={() => { try { sessionStorage.removeItem('travelos:handoff'); } catch { /* */ } setCopied(null); }}>Entrar de novo aqui</button>
-          </>}
-          {err && <p className="err small">{err}</p>}
+          <h1>Pronto, você entrou{s.email ? <><br /><small className="gate-mail">{s.email}</small></> : ''}</h1>
+          <PasswordSetup onDone={() => { sessionStorage.removeItem('travelos:just-login'); setSetup(false); }} />
+          <button className="btn btn-ghost small" onClick={() => { sessionStorage.removeItem('travelos:just-login'); setSetup(false); }}>Já tenho senha / vou usar aqui no Safari</button>
         </div>
       </div>
     );
@@ -52,23 +54,35 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   if (s.status !== 'signed-out' || skip) return <>{children}</>;
 
   // 2) ninguém conectado neste aparelho: página de entrada
+  const pwForm = (
+    <form className="gate-box" onSubmit={e => { e.preventDefault(); run(() => signInPassword(email, pw)); }}>
+      <input type="email" autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Seu e-mail (o mesmo do Google)" />
+      <input type="password" autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} placeholder="Senha" />
+      <button className="btn btn-primary big" disabled={busy || !email.includes('@') || pw.length < 6}>{busy ? <Loader2 className="spin" size={18} /> : <KeyRound size={18} />}Entrar</button>
+    </form>
+  );
   return (
     <div className="gate">
       <div className="gate-card">
         <span className="brand-mark big">✈</span>
         <h1 className="gate-title">Pelu Mundo</h1>
-        <p>Entrem com a conta Google de vocês. Assim tudo que um faz aparece na hora no celular do outro.</p>
-        <button className="btn google-btn big" disabled={busy} onClick={() => run(signInGoogle)}>{busy ? <Loader2 className="spin" size={18} /> : <GoogleG />}Entrar com Google</button>
-        {!(ios && pwa) && !showCode && <button className="btn btn-ghost small" onClick={() => setShowCode(true)}>Tenho um código do Safari</button>}
-        {((ios && pwa) || showCode) && (
-          <div className="gate-box">
-            <p className="small"><Smartphone size={15} /> No iPhone, o Google abre no Safari. Depois de entrar lá, toque em <b>Copiar código para o app</b>, volte aqui e cole:</p>
-            <form className="row" onSubmit={e => { e.preventDefault(); run(() => useHandoff(code)); }}>
-              <input value={code} onChange={e => setCode(e.target.value)} placeholder="Colar código do Safari" style={{ flex: 1, minWidth: 0 }} />
-              <button className="btn btn-primary" disabled={busy || code.trim().length < 8}><KeyRound size={16} />Entrar</button>
-            </form>
-          </div>
-        )}
+        {ios && pwa ? <>
+          <p>Entre com o seu e-mail e a senha do Pelu Mundo.</p>
+          {pwForm}
+          <details className="gate-help small"><summary>Ainda não tenho senha</summary>
+            <ol className="gate-steps">
+              <li>Abra o <b>Safari</b> e entre em <b>luanafalheiro1.github.io/travel-os</b>.</li>
+              <li>Toque em <b>Entrar com Google</b> e escolha sua conta.</li>
+              <li>Crie a senha na tela que aparece.</li>
+              <li>Volte aqui e entre com e-mail e senha.</li>
+            </ol>
+          </details>
+        </> : <>
+          <p>Entrem com a conta Google de vocês. Assim tudo que um faz aparece na hora no aparelho do outro.</p>
+          <button className="btn google-btn big" disabled={busy} onClick={() => run(signInGoogle)}>{busy ? <Loader2 className="spin" size={18} /> : <GoogleG />}Entrar com Google</button>
+          <details className="gate-help small"><summary>Entrar com e-mail e senha</summary>{pwForm}</details>
+          {ios && <p className="small muted"><Smartphone size={14} /> Depois de entrar, crie uma senha: é com ela que se entra no app do ícone da tela de início.</p>}
+        </>}
         {err && <p className="err small">{err}</p>}
         <button className="btn btn-ghost small" onClick={() => { try { sessionStorage.setItem(SKIP, '1'); } catch { /* */ } setSkip(true); }}>Continuar sem entrar (fica só neste aparelho)</button>
       </div>
