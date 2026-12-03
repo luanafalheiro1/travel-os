@@ -25,6 +25,7 @@ export default function SyncPanel() {
   return (
     <section className="card pad stack" id="sync">
       <h2 className="row">{s.status === 'ok' ? <Cloud size={20} /> : <CloudOff size={20} />}Sincronização</h2>
+      {s.status === 'error' && !s.space && <button className="btn btn-sm" style={{ alignSelf: 'start' }} onClick={() => signOut()}><LogOut size={14} />Sair e entrar de novo</button>}
       {s.status === 'signed-out' && <>
         <p className="muted">Entrem com o e-mail para que viagens, financeiro, recados, documentos e fotos fiquem iguais no celular de vocês dois. O app continua funcionando sem internet e sincroniza quando a conexão volta.</p>
         <button className="btn google-btn" onClick={() => run(signInGoogle)} disabled={busy}><GoogleG />Entrar com Google</button>

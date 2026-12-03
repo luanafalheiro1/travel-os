@@ -54,7 +54,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   }
 
   if (s.status === 'connecting') return <div className="gate"><Loader2 className="spin" size={28} /></div>;
-  if (s.status !== 'signed-out' || skip) return <>{children}</>;
+  const needLogin = s.status === 'signed-out' || (s.status === 'error' && !s.space);
+  if (!needLogin || skip) return <>{children}</>;
 
   // 2) ninguém conectado neste aparelho: página de entrada
   const pwForm = (

@@ -162,7 +162,13 @@ async function start(s: Session) {
     subscribe(space);
     setUI({ status: navigator.onLine ? 'ok' : 'offline', space, last: Date.now() });
     schedulePush(500);
-  } catch (e) { started = ''; setUI({ status: 'error', error: (e as Error).message }); }
+  } catch (e) {
+    started = '';
+    const m = (e as Error).message || '';
+    // sessão velha ou revogada guardada no aparelho: limpa e volta para a tela de entrada
+    if (/jwt|token|session|refresh|not authenticated|401/i.test(m)) { await c.auth.signOut({ scope: 'local' }).catch(() => {}); setUI({ status: 'signed-out', email: undefined }); return; }
+    setUI({ status: 'error', error: m });
+  }
 }
 
 /** O que foi escrito neste aparelho antes de ele entrar na conta (recados, anotações, desejos, metas e
@@ -388,5 +394,5 @@ export async function members(): Promise<{ email: string; pending?: boolean }[]>
   const [m, i] = await Promise.all([c.from('space_members').select('email').eq('space_id', mem.space), c.from('space_invites').select('email').eq('space_id', mem.space)]);
   return [...(m.data || []).map(x => ({ email: x.email as string })), ...(i.data || []).map(x => ({ email: x.email as string, pending: true }))];
 }
-export async function signOut() { await supa()?.auth.signOut(); started = ''; }
+export async function signOut() { try { sessionStorage.removeItem('travelos:skip-login'); } catch { /* */ } await supa()?.auth.signOut({ scope: 'local' }); started = ''; location.reload(); }
 export const syncNow = () => { pull(); schedulePush(0); };
