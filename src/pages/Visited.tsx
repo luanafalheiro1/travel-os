@@ -106,7 +106,7 @@ function VisitMap({ list, sel, onSel }: { list: V[]; sel: string | null; onSel: 
   useEffect(() => {
     if (!el.current || map.current) return;
     const m = L.map(el.current, { worldCopyJump: true, zoomControl: true, attributionControl: true }).setView([20, -20], 2);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 18, subdomains: 'abcd', attribution: '© OpenStreetMap · © CARTO' }).addTo(m);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(m);
     layer.current = L.layerGroup().addTo(m); map.current = m;
     return () => { m.remove(); map.current = null; };
   }, []);
