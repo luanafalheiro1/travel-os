@@ -31,7 +31,6 @@ export default function Mural() {
           {people.map(p => <button key={p} className={me === p ? 'on' : ''} aria-pressed={me === p} onClick={() => setWho(p)}>Sou {p}</button>)}
         </div>
       </div>
-      <p className="note-sync small">Por enquanto, recados, anotações e desejos ficam salvos neste aparelho. Para o outro ver no celular dele, falta ligar a sincronização.</p>
 
       <div className="mural">
         <section className="card pad stack">

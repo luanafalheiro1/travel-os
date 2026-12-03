@@ -1033,3 +1033,12 @@ body { background: var(--bg); }
   .sec-cur { flex: 1; min-width: 0; }
   .sec-hint { display: inline-flex; align-items: center; gap: 2px; color: var(--muted); font-weight: 600; font-size: 13px; }
 }
+
+/* estado da sincronização no topo */
+.sync-dot { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--muted); flex: none; }
+.sync-dot.ok { color: #2e9e6b; }
+.sync-dot.warn { color: #c98a14; }
+.sync-dot.bad { color: #c0392b; background: #fde3dc; }
+.sync-pill { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 99px; background: #fde3dc; color: #b23b1e; font-weight: 700; font-size: 13px; flex: none; }
+.sync-warn { display: flex; gap: 12px; align-items: center; background: #fde3dc; color: #7a2a14; border-radius: 16px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px; }
+.sync-warn svg { flex: none; }

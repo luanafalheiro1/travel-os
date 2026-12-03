@@ -4,6 +4,7 @@ import { Compass, Heart, Home as HomeIcon, Images, LayoutGrid, Luggage, MapPinne
 import { update, useDB } from './lib/store';
 import { ensureMaps } from './lib/gmaps';
 import { Clock } from './components/bits';
+import { SyncBadge, SyncWarning } from './components/SyncBadge';
 import { fillMissingTz } from './data/cities';
 import { today } from './lib/util';
 import Home from './pages/Home';
@@ -96,12 +97,14 @@ function Shell() {
           </nav>
           <span className="sp" />
           <Clock trip={ctxTrip} />
+          <SyncBadge />
           <ThemeToggle />
           <NavLink to="/config" className="icon-btn" aria-label="Configurações"><Cog size={18} /></NavLink>
         </div>
       </header>
       {!online && <div className="offline-bar" role="status"><WifiOff size={15} />Sem internet. Roteiro, reservas, documentos e fotos continuam aqui; mapas, fotos do Google, clima e câmbio voltam quando a conexão voltar.</div>}
       <main className="page">
+        <SyncWarning />
         <Suspense fallback={<div className="page-loading" aria-label="Carregando" />}>
         <Routes>
           <Route path="/" element={<Home />} />

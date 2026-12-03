@@ -109,7 +109,15 @@ export async function initSync(api: StoreApi) {
   const { data } = await c.auth.getSession();
   if (data.session) start(data.session); else setUI({ status: 'signed-out' });
   addEventListener('online', () => { if (mem.space) { pull(); schedulePush(0); } });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && mem.space) pull(); });
+  // ao voltar para o app: busca o que mudou e reconecta o tempo real (o iPhone corta a conexão em segundo plano)
+  document.addEventListener('visibilitychange', () => {
+    if (!mem.space) return;
+    if (document.visibilityState === 'visible') { pull(); if (!channel || (channel as any).state !== 'joined') subscribe(mem.space); }
+    else { clearTimeout(pushTimer); push(); } // ao sair do app, envia na hora o que ficou pendente
+  });
+  addEventListener('pagehide', () => { if (mem.space) { clearTimeout(pushTimer); push(); } });
+  // garantia: confere a nuvem a cada 20 s enquanto o app está aberto, mesmo se o tempo real cair
+  setInterval(() => { if (mem.space && document.visibilityState === 'visible') pull(); }, 20000);
 }
 
 let started = '';
@@ -180,7 +188,7 @@ async function pull(full = false) {
   if (pullAgain) { pullAgain = false; pull(); }
 }
 
-function schedulePush(ms = 1200) { clearTimeout(pushTimer); pushTimer = window.setTimeout(push, ms); }
+function schedulePush(ms = 600) { clearTimeout(pushTimer); pushTimer = window.setTimeout(push, ms); }
 
 async function pushAll() { mem.hashes = {}; await push(); }
 
