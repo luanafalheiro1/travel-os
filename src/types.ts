@@ -238,5 +238,22 @@ export interface DB {
   wishes?: Wish[];
   flights?: FlightSearch[];
   goals?: Goal[];
+  /** cidades onde o casal já esteve (mapa de lugares visitados) */
+  visited?: Visited[];
   customCities?: Record<string, { lat: number; lng: number; tz: string; country: string; q: string }>;
+}
+
+export interface Visited {
+  id: string;
+  name: string;
+  country: string;
+  /** código do país (BR, GB...) para a bandeira */
+  cc?: string;
+  lat: number;
+  lng: number;
+  /** quando foram (AAAA ou AAAA-MM), opcional */
+  when?: string;
+  note?: string;
+  by?: string;
+  ts: number;
 }

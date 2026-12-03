@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState , lazy, Suspense } from 'react';
-import { HashRouter, NavLink, Route, Routes, useLocation, useMatch } from 'react-router-dom';
-import { Compass, Heart, Home as HomeIcon, Images, LayoutGrid, Luggage, MapPinned, Moon, PiggyBank, Plane, ReceiptText, Settings as Cog, Sun, WifiOff, X } from 'lucide-react';
+import { HashRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { BookHeart, Compass, Globe2, Home as HomeIcon, Images, LayoutGrid, Luggage, MapPinned, Moon, PiggyBank, Plane, ReceiptText, Settings as Cog, Sun, WifiOff, X } from 'lucide-react';
 import { update, useDB } from './lib/store';
 import { ensureMaps } from './lib/gmaps';
 import { Clock } from './components/bits';
@@ -24,6 +24,7 @@ const Places = lazyRetry(() => import('./pages/Places'));
 const Explore = lazyRetry(() => import('./pages/Explore'));
 const Settings = lazyRetry(() => import('./pages/Settings'));
 const Mural = lazyRetry(() => import('./pages/Mural'));
+const Visited = lazyRetry(() => import('./pages/Visited'));
 const Memories = lazyRetry(() => import('./pages/Memories'));
 const Flights = lazyRetry(() => import('./pages/Flights'));
 const Spend = lazyRetry(() => import('./pages/Spend'));
@@ -42,7 +43,8 @@ const NAV = [
   { to: '/passagens', label: 'Passagens', icon: Plane, more: true },
   { to: '/metas', label: 'Metas', icon: PiggyBank, more: true },
   { to: '/lugares', label: 'Meus lugares', icon: MapPinned, more: true },
-  { to: '/nos', label: 'Nós dois', icon: Heart, more: true },
+  { to: '/mapa', label: 'Nosso mapa', icon: Globe2, more: true },
+  { to: '/nos', label: 'Nosso diário', icon: BookHeart, more: true },
 ];
 /** só no menu "Mais" do celular */
 const EXTRA = [
@@ -89,10 +91,9 @@ function Shell() {
   const online = useOnline();
   const db = useDB();
   const loc = useLocation();
-  const m = useMatch('/viagem/:id/*');
   const td = today();
-  const ctxTrip = m ? db.trips.find(t => t.id === m.params.id)
-    : db.trips.find(t => t.start <= td && td <= t.end) || [...db.trips].filter(t => t.start > td).sort((a, b) => a.start.localeCompare(b.start))[0];
+  // relógio: sempre a viagem em andamento ou a próxima
+  const nextTrip = db.trips.find(t => t.start <= td && td <= t.end) || [...db.trips].filter(t => t.start > td).sort((a, b) => a.start.localeCompare(b.start))[0];
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
   const [more, setMore] = useState(false);
   const moreActive = [...NAV.filter(n => n.more), ...EXTRA].some(n => loc.pathname.startsWith(n.to));
@@ -108,7 +109,7 @@ function Shell() {
             {NAV.map(n => <NavLink key={n.to} to={n.to} end={n.end} title={n.label}><n.icon size={16} /><span>{n.label}</span></NavLink>)}
           </nav>
           <span className="sp" />
-          <Clock trip={ctxTrip} />
+          <Clock trip={nextTrip} />
           <SyncBadge />
           <ThemeToggle />
           <NavLink to="/config" className="icon-btn" aria-label="Configurações"><Cog size={18} /></NavLink>
@@ -128,6 +129,8 @@ function Shell() {
           <Route path="/explorar" element={<Explore />} />
           <Route path="/config" element={<Settings />} />
           <Route path="/nos" element={<Mural />} />
+          <Route path="/diario" element={<Mural />} />
+          <Route path="/mapa" element={<Visited />} />
           <Route path="/memorias" element={<Memories />} />
           <Route path="/passagens" element={<Flights />} />
           <Route path="/gastei" element={<Spend />} />

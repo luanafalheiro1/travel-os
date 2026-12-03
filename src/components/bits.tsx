@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Star, TrainFront, Bus, Ship, Car, Plane } from 'lucide-react';
 import { cachedPhoto, photoFor, useMaps } from '../lib/gmaps';
 import { photoURL, useDB } from '../lib/store';
@@ -51,21 +51,27 @@ export function useNow(ms = 15000) {
 const deviceTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } };
 const sameNow = (a: string, b: string) => timeIn(a) === timeIn(b);
 
+const CODE: Record<string, string> = { 'Rio': 'RIO', 'Londres': 'LON', 'Amsterdã': 'AMS', 'Bruxelas': 'BRU', 'Bruges': 'BRG', 'Milão': 'MIL', 'Lago di Como': 'COM', 'Veneza': 'VCE', 'St. Moritz': 'SMV', 'Manchester': 'MAN', 'Edimburgo': 'EDI', 'Madri': 'MAD', 'Paris': 'PAR', 'Roma': 'ROM' };
+
 export function Clock({ trip }: { trip?: Trip | null }) {
   const now = useNow();
   const hereWx = useHereWeather();
   const s = useDB().settings;
   const home = s.homeTz || 'America/Sao_Paulo';
   const homeName = s.homeCity || 'Rio';
-  const dest = trip ? destCity(trip, iso(now)) : null;
-  const info = dest ? cityInfo(dest) : null;
-  // O relógio grande é sempre a hora do aparelho. Ao lado aparece a outra ponta:
-  // o destino (antes da viagem) ou a casa (quando o celular já está no fuso de lá).
+  // Ao lado da hora daqui, a hora nas cidades da próxima viagem, uma de cada vez (troca a cada 4 s).
+  // Fora de casa, a casa entra na roda.
   const here = deviceTz();
   const atHome = !here || sameNow(here, home);
-  const other = atHome
-    ? (info?.tz && !sameNow(info.tz, home) ? { name: dest!, tz: info.tz } : null)
-    : { name: homeName, tz: home };
+  const spots = useMemo(() => {
+    const out: { name: string; tz: string }[] = [];
+    if (!atHome) out.push({ name: homeName, tz: home });
+    (trip?.cities || []).forEach(c => { const tz = cityInfo(c)?.tz; if (tz && c !== homeName) out.push({ name: c, tz }); });
+    return out;
+  }, [trip?.cities?.join('|'), atHome, home, homeName]);
+  const [i, setI] = useState(0);
+  useEffect(() => { if (spots.length < 2) return; const t = setInterval(() => setI(x => x + 1), 4000); return () => clearInterval(t); }, [spots.length]);
+  const other = spots.length ? spots[i % spots.length] : null;
   return (
     <div className="clock" title="Data e hora agora">
       <CalendarDays size={15} />
@@ -74,7 +80,7 @@ export function Clock({ trip }: { trip?: Trip | null }) {
       <Clock3 size={15} />
       <b>{now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</b>
       {hereWx && (() => { const [ico, lbl] = wxLabel(hereWx.code, hereWx.day); return <span className="clock-wx" title={`Agora onde vocês estão: ${lbl}, ${hereWx.temp}°C`}>{ico} {hereWx.temp}°</span>; })()}
-      {other && <span className="clock-dest">{other.name} <b>{timeIn(other.tz, now)}</b></span>}
+      {other && <span className="clock-dest" key={other.name} title={`${other.name}: ${timeIn(other.tz, now)}`}><span className="cd-full">{other.name}</span><span className="cd-code">{CODE[other.name] || other.name.slice(0, 3).toUpperCase()}</span> <b>{timeIn(other.tz, now)}</b></span>}
     </div>
   );
 }
@@ -163,4 +169,9 @@ export function ModeIcon({ mode, size = 18 }: { mode?: string; size?: number }) 
   const m = (mode || '').toLowerCase();
   const I = /trem|eurostar|train/.test(m) ? TrainFront : /ônibus|onibus|bus/.test(m) ? Bus : /ferry|barco/.test(m) ? Ship : /carro|transfer|uber|táxi/.test(m) ? Car : Plane;
   return <I size={size} aria-label={mode || 'Avião'} />;
+}
+
+/** Faixa entre dois voos: "Escala em Madri · 3h30 de conexão". */
+export function Layover({ lo }: { lo: { city: string; wait: string } }) {
+  return <div className="layover" role="note"><span className="layover-tag">Escala</span><span><b>{lo.city}</b> · {lo.wait} de conexão no aeroporto. Não é destino da viagem.</span></div>;
 }

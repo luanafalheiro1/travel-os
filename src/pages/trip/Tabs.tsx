@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useRef, useState } from 'react';
+import { layoverAfter } from '../../lib/layover';
 import { Link, useNavigate } from 'react-router-dom';
 import { BedDouble, Camera, ClipboardPaste, ExternalLink, FileText, ImagePlus, Loader2, LocateFixed, Plane, Plus, Radar, Search, Trash2, X } from 'lucide-react';
 import { docURL, deletePhotoBlob, photoDate, savePhotoBlob, shrinkImage, update, updateTrip, useDB } from '../../lib/store';
@@ -9,7 +10,7 @@ import type { Currency, Item, Leg, Stay, Trip } from '../../types';
 import { lookupFlight, type FlightInfo } from '../../lib/flights';
 import { money } from '../../lib/fx';
 import GMap, { type MapMarker } from '../../components/GMap';
-import { GPhoto, LocalPhoto, ModeIcon, longDate } from '../../components/bits';
+import { GPhoto, LocalPhoto, ModeIcon, longDate, Layover } from '../../components/bits';
 import { PlaceDrawer } from '../../components/places';
 import { DAY_COLORS, conflicts, coord, locateItems } from './Itinerary';
 import { useToast } from '../../App';
@@ -144,8 +145,8 @@ export function Bookings({ t }: { t: Trip }) {
 
       <section className="card pad stack">
         <div className="row"><h2>Transportes</h2><span className="sp" /><button className="btn btn-sm btn-primary" onClick={() => setEditLeg({ id: uid(), date: t.start, from: '', to: '', mode: 'Avião' })}><Plus size={15} />Trajeto</button></div>
-        {t.legs.map(l => (
-          <div key={l.id} className="leg-wrap">
+        {t.legs.map((l, i) => { const lo = layoverAfter(t, i); return (<Fragment key={l.id}>
+          <div className="leg-wrap">
             <button className="leg" onClick={() => setEditLeg(l)}>
               <span className="leg-ic"><ModeIcon mode={l.mode} /></span>
               <span className="leg-pt"><b>{l.dep || '—'}</b><small>{fmtShort(l.date)}</small><small>{l.from}{l.fromCode ? ` (${l.fromCode})` : ''}</small></span>
@@ -161,7 +162,8 @@ export function Bookings({ t }: { t: Trip }) {
               <RefButtons r={l} />
             </div>
           </div>
-        ))}
+          {lo && <Layover lo={lo} />}
+        </Fragment>); })}
         {!t.legs.length && <p className="muted">Nenhum trajeto cadastrado.</p>}
       </section>
       {editStay && <StayForm t={t} s={editStay} onClose={() => setEditStay(null)} />}
