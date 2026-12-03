@@ -6,6 +6,7 @@ import { ensureMaps } from './lib/gmaps';
 import { Clock } from './components/bits';
 import { SyncBadge, SyncWarning } from './components/SyncBadge';
 import AuthGate from './components/AuthGate';
+import WhoAmI from './components/WhoAmI';
 import { fillMissingTz } from './data/cities';
 import { today } from './lib/util';
 import Home from './pages/Home';
@@ -140,6 +141,7 @@ function Shell() {
         <button className={moreActive ? 'active' : ''} onClick={() => setMore(true)} aria-label="Mais opções do menu"><LayoutGrid size={21} /><span>Mais</span></button>
       </nav>
       {more && <MoreSheet onClose={() => setMore(false)} />}
+      <WhoAmI />
     </>
     </AuthGate>
   );

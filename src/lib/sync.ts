@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { createClient, type SupabaseClient, type Session } from '@supabase/supabase-js';
 import { get as idbGet, set as idbSet } from 'idb-keyval';
-import type { Goal, Deposit, DB, Eat, Expense, Trip } from '../types';
+import type { Goal, Deposit, DB, Eat, Expense, Message, Trip } from '../types';
 
 /* Sincronização com o Supabase.
    O banco local continua sendo a fonte do app (funciona sem internet). Cada pedaço do banco
@@ -154,10 +154,40 @@ async function start(s: Session) {
       mem = { space, hashes: {} }; saveMem();
       await pull(true);
     } else await pull();
+    rescueLocal(s.user.email);
     subscribe(space);
     setUI({ status: navigator.onLine ? 'ok' : 'offline', space, last: Date.now() });
     schedulePush(500);
   } catch (e) { started = ''; setUI({ status: 'error', error: (e as Error).message }); }
+}
+
+/** O que foi escrito neste aparelho antes de ele entrar na conta (recados, anotações, desejos, metas e
+    fotos) ficava só na cópia de segurança. Junta de volta, sem repetir, e sobe para o outro ver. */
+const RESCUED = 'travelos:rescued';
+function rescueLocal(email?: string) {
+  if (!store) return;
+  let done: string[] = []; try { done = JSON.parse(localStorage.getItem(RESCUED) || '[]'); } catch { /* */ }
+  const keys = Object.keys(localStorage).filter(k => k.startsWith('travelos:backup:') && !done.includes(k));
+  if (!keys.length) return;
+  const who = email ? (store.get().settings.emails?.[email] || store.get().settings.emails?.[email.toLowerCase()]) : undefined;
+  const cur = store.get();
+  const has = (arr: { id: string }[] | undefined, id: string) => (arr || []).some(x => x.id === id);
+  const add = { board: [] as Message[], notes: [] as DB['notes'], wishes: [] as NonNullable<DB['wishes']>, goals: [] as Goal[], photos: [] as DB['photos'] };
+  for (const k of keys) {
+    try {
+      const b = JSON.parse(localStorage.getItem(k) || '{}') as Partial<DB>;
+      // neste aparelho só escreve quem é dono da conta dele
+      (b.board || []).forEach(m => { if (!has(cur.board, m.id) && !has(add.board, m.id)) add.board.push(who ? { ...m, author: who } : m); });
+      (b.notes || []).forEach(n => { if (!has(cur.notes, n.id) && !has(add.notes, n.id)) add.notes!.push(n); });
+      (b.wishes || []).forEach(w => { if (!has(cur.wishes, w.id) && !has(add.wishes, w.id)) add.wishes.push(w); });
+      (b.goals || []).forEach(g => { if (!has(cur.goals, g.id) && !has(add.goals, g.id)) add.goals.push(g); });
+      (b.photos || []).forEach(ph => { if (!has(cur.photos, ph.id) && !has(add.photos, ph.id)) add.photos.push(ph); });
+    } catch { /* cópia estragada: ignora */ }
+  }
+  try { localStorage.setItem(RESCUED, JSON.stringify([...done, ...keys])); } catch { /* */ }
+  if (!add.board.length && !add.notes!.length && !add.wishes.length && !add.goals.length && !add.photos.length) return;
+  store.set({ ...cur, board: [...(cur.board || []), ...add.board], notes: [...(cur.notes || []), ...(add.notes || [])], wishes: [...(cur.wishes || []), ...add.wishes], goals: [...(cur.goals || []), ...add.goals], photos: [...cur.photos, ...add.photos] });
+  schedulePush(200);
 }
 
 function subscribe(space: string) {
