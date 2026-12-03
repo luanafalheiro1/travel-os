@@ -1089,3 +1089,8 @@ body { background: var(--bg); }
 .btn-gyg{background:#ff5533;border-color:#ff5533;color:#fff}
 .btn-gyg:hover{filter:brightness(.95)}
 @media print{.buy-links{display:none}}
+.fx-stamp{display:inline-flex;align-items:center;gap:4px}
+.fx-refresh{border:0;background:transparent;color:var(--muted,#888);padding:4px;border-radius:50%;cursor:pointer;display:inline-flex;min-width:26px;min-height:26px;align-items:center;justify-content:center}
+.fx-refresh:hover{background:rgba(0,0,0,.06);color:inherit}
+.fx-refresh:disabled{opacity:.7}
+.fx-stamp small.fx-live{color:#2f8f5b}
