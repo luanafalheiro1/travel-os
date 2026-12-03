@@ -1,47 +1,66 @@
 import { useEffect, useState } from 'react';
 
-/* Câmbio do dia em reais, pelo Frankfurter (taxas do Banco Central Europeu, gratuito, sem chave).
-   Se a internet cair, usa a última cotação guardada. */
+/* Câmbio em reais, em tempo real (AwesomeAPI: mercado comercial, atualiza a cada ~30 s, gratuito, sem chave).
+   O par EUR-BRL dessa fonte às vezes fica parado, então tudo é calculado pelo dólar (USD-BRL x EUR-USD etc.),
+   que são os pares mais negociados. Se cair, usa o Frankfurter (BCE, 1x por dia) e, sem internet, a última guardada. */
 export type Cur = 'EUR' | 'GBP' | 'CHF' | 'USD' | 'BRL';
 export const CURS: Cur[] = ['EUR', 'GBP', 'CHF', 'USD', 'BRL'];
 export const SYM: Record<Cur, string> = { EUR: '€', GBP: '£', CHF: 'CHF', USD: 'US$', BRL: 'R$' };
-export interface Fx { brl: Record<Cur, number>; date: string; at: number }
+export interface Fx { brl: Record<Cur, number>; date: string; at: number; live?: boolean; time?: string }
 
-const KEY = 'travelos:fx:v1';
+const KEY = 'travelos:fx:v2';
+const FRESH = 5 * 60e3;
 let cache: Fx | null = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } })();
 let inflight: Promise<Fx | null> | null = null;
+const subs = new Set<(f: Fx | null) => void>();
 
+async function live(): Promise<Fx> {
+  const r = await fetch('https://economia.awesomeapi.com.br/json/last/USD-BRL,EUR-USD,GBP-USD,USD-CHF', { cache: 'no-store' });
+  if (!r.ok) throw new Error();
+  const j = await r.json();
+  const mid = (k: string) => { const v = j[k]; const x = (Number(v.bid) + Number(v.ask)) / 2; if (!x) throw new Error(k); return x; };
+  const usd = mid('USDBRL');
+  const t = new Date(Number(j.USDBRL.timestamp) * 1000);
+  return { live: true, at: Date.now(), date: t.toISOString().slice(0, 10), time: t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+    brl: { USD: usd, EUR: usd * mid('EURUSD'), GBP: usd * mid('GBPUSD'), CHF: usd / mid('USDCHF'), BRL: 1 } };
+}
+async function ecb(): Promise<Fx> {
+  const r = await fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=BRL,GBP,CHF,USD');
+  if (!r.ok) throw new Error();
+  const j = await r.json(); const R = j.rates;
+  return { date: j.date, at: Date.now(), brl: { EUR: R.BRL, GBP: R.BRL / R.GBP, CHF: R.BRL / R.CHF, USD: R.BRL / R.USD, BRL: 1 } };
+}
 async function fetchFx(): Promise<Fx | null> {
-  try {
-    const r = await fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=BRL,GBP,CHF,USD');
-    if (!r.ok) throw new Error();
-    const j = await r.json();
-    const R = j.rates;
-    return { date: j.date, at: Date.now(), brl: { EUR: R.BRL, GBP: R.BRL / R.GBP, CHF: R.BRL / R.CHF, USD: R.BRL / R.USD, BRL: 1 } };
-  } catch {
-    try {
-      const r = await fetch('https://open.er-api.com/v6/latest/EUR');
-      const j = await r.json(); const R = j.rates;
-      return { date: new Date(j.time_last_update_unix * 1000).toISOString().slice(0, 10), at: Date.now(), brl: { EUR: R.BRL, GBP: R.BRL / R.GBP, CHF: R.BRL / R.CHF, USD: R.BRL / R.USD, BRL: 1 } };
-    } catch { return null; }
-  }
+  try { return await live(); } catch { try { return await ecb(); } catch { return null; } }
 }
 
-export function getFx(): Promise<Fx | null> {
-  if (cache && Date.now() - cache.at < 6 * 36e5) return Promise.resolve(cache);
+export function getFx(force = false): Promise<Fx | null> {
+  if (!force && cache?.live && Date.now() - cache.at < FRESH) return Promise.resolve(cache);
   inflight = inflight || fetchFx().then(fx => {
     inflight = null;
-    if (fx) { cache = fx; try { localStorage.setItem(KEY, JSON.stringify(fx)); } catch { /* cheio */ } }
+    if (fx) { cache = fx; try { localStorage.setItem(KEY, JSON.stringify(fx)); } catch { /* cheio */ } subs.forEach(f => f(fx)); }
     return fx || cache;
   });
   return inflight;
 }
 
+// enquanto o app está aberto e visível, atualiza a cada 5 minutos (e ao voltar para ele)
+if (typeof window !== 'undefined') {
+  setInterval(() => { if (document.visibilityState === 'visible' && subs.size) getFx(); }, FRESH);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && subs.size) getFx(); });
+}
+
 export function useFx() {
   const [fx, setFx] = useState<Fx | null>(cache);
-  useEffect(() => { let live = true; getFx().then(f => live && setFx(f)); return () => { live = false; }; }, []);
+  useEffect(() => {
+    let on = true; const f = (x: Fx | null) => { if (on) setFx(x); };
+    subs.add(f); getFx().then(f);
+    return () => { on = false; subs.delete(f); };
+  }, []);
   return fx;
 }
+/** "ao vivo, 14:20" ou "BCE, 03/12" */
+export const fxWhen = (fx: Fx) => fx.live ? `ao vivo · ${fx.time}` : `BCE · ${fx.date.split('-').reverse().slice(0, 2).join('/')}`;
 
 export const money = (v: number, c: Cur) => `${SYM[c]} ${v.toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 export const toBRL = (fx: Fx | null, v: number, c: Cur) => fx ? v * fx.brl[c] : null;

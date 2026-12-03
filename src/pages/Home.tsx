@@ -13,7 +13,7 @@ import { SuggestionRow } from '../components/places';
 import { useToast } from '../App';
 import { addDays, diffDays, distKm, fmtDM, fmtKm, fmtRange, norm, toMin, today } from '../lib/util';
 import type { Trip } from '../types';
-import { CURS, SYM, brl, useFx, type Cur } from '../lib/fx';
+import { CURS, SYM, brl, useFx, fxWhen, type Cur } from '../lib/fx';
 import { useWeather, wxLabel } from '../lib/weather';
 
 export const TRIP_COLORS = ['#4F46E5', '#0EA5E9', '#16A34A', '#F59E0B', '#EC4899', '#7C3AED', '#0F766E'];
@@ -262,7 +262,7 @@ function NowCard({ t }: { t: Trip }) {
   const cities = [...new Set(cityRuns(t).map(r => r.city))];
   return (
     <div className="card pad now-card">
-      <div className="row"><h3>Câmbio hoje</h3><span className="sp" />{fx && <small className="muted mono">{fmtDM(fx.date)}</small>}</div>
+      <div className="row"><h3>Câmbio hoje</h3><span className="sp" />{fx && <small className={fx.live ? 'fx-live' : 'muted mono'}>{fxWhen(fx)}</small>}</div>
       {fx ? <div className="fx-row">{(['EUR', 'GBP', 'CHF'] as Cur[]).map(k => <div key={k}><small>{SYM[k]} 1</small><b>R$ {fx.brl[k].toFixed(2).replace('.', ',')}</b></div>)}</div>
         : <p className="muted small">Buscando a cotação…</p>}
       {fx && <div className="fx-conv">
@@ -270,7 +270,7 @@ function NowCard({ t }: { t: Trip }) {
         <select value={c} onChange={e => setC(e.target.value as Cur)} aria-label="Moeda">{CURS.filter(x => x !== 'BRL').map(x => <option key={x} value={x}>{x}</option>)}</select>
         <span>= <b>{brl(n * fx.brl[c])}</b></span>
       </div>}
-      <small className="muted">Taxa de referência do Banco Central Europeu. No cartão e nas casas de câmbio o valor é mais alto.</small>
+      <small className="muted">{fx?.live ? 'Dólar comercial em tempo real, atualiza a cada 5 minutos com o app aberto.' : 'Taxa de referência do Banco Central Europeu.'} No cartão, na Wise e nas casas de câmbio o valor é mais alto.</small>
       <h3 style={{ marginTop: 10 }}>Tempo agora</h3>
       <ul className="wx-list">{cities.map(ci => <WxLine key={ci} city={ci} />)}</ul>
     </div>

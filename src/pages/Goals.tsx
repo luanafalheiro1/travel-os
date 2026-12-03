@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Check, Pencil, PiggyBank, Plus, Trash2, Undo2, X } from 'lucide-react';
 import { update, useDB } from '../lib/store';
 import { useMe } from '../lib/me';
-import { CURS, SYM, useFx, useFxSeries, type Cur } from '../lib/fx';
+import { CURS, SYM, useFx, fxWhen, useFxSeries, type Cur } from '../lib/fx';
 import { cls, today, uid } from '../lib/util';
 import type { Goal } from '../types';
 import { Empty } from '../components/bits';
@@ -178,7 +178,7 @@ function FxBox({ g }: { g: Goal }) {
   return (
     <div className={cls('fx-box', c.hit && 'hit')}>
       <div className="row wrap" style={{ gap: 6 }}>
-        <b className="small">{FX_NAME[cur]} hoje: {r2(c.now)}</b>
+        <b className="small">{FX_NAME[cur]} agora: {r2(c.now)}</b>{fx && <small className={fx.live ? 'fx-live' : 'muted'}>{fxWhen(fx)}</small>}
         {g.fx.target ? <span className={cls('tag', c.hit ? 'ok' : 'warn')}>{c.hit ? 'Abaixo do alvo: bom momento para comprar' : `Faltam ${r2(c.diff)} para o alvo de ${r2(g.fx.target)}`}</span> : null}
       </div>
       {vals.length > 3 && (
@@ -189,7 +189,7 @@ function FxBox({ g }: { g: Goal }) {
         </div>
       )}
       {inFx != null && saved > 0 && <small className="muted">O que já guardaram vale cerca de {SYM[cur]} {Math.floor(inFx).toLocaleString('pt-BR')} hoje.</small>}
-      <small className="muted">Cotação oficial (Banco Central Europeu). Na Wise, Revolut ou casa de câmbio sai um pouco mais caro.</small>
+      <small className="muted">{fx?.live ? 'Cotação comercial em tempo real' : 'Cotação oficial (Banco Central Europeu)'}; a faixa de 30 dias usa o fechamento do BCE. Na Wise, Revolut ou casa de câmbio sai um pouco mais caro.</small>
     </div>
   );
 }

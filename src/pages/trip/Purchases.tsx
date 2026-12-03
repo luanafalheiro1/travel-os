@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { GPhoto } from '../../components/bits';
 import { useMe } from '../../lib/me';
 import { updateTrip } from '../../lib/store';
-import { CURS, SYM, brl, money, toBRL, useFx, type Cur } from '../../lib/fx';
+import { CURS, SYM, brl, money, toBRL, useFx, fxWhen, type Cur } from '../../lib/fx';
 import { cls, fmtDM, norm, today, uid } from '../../lib/util';
 import type { Purchase, PricePoint, Trip } from '../../types';
 import { ConfirmDelete } from './Tabs';
@@ -60,7 +60,7 @@ export default function Purchases({ t }: { t: Trip }) {
         <div className="buy-sum">
           <div><small>A comprar</small><b>{open.length}</b><span className="muted small">{toSpend ? `≈ ${brl(toSpend)} pelos menores preços` : 'sem preços ainda'}</span></div>
           <Link to={`/viagem/${t.id}/reservas`} className="buy-sum-link"><small>Comprados (ficam em Reservas)</small><b>{bought.length}</b><span className="muted small">{spent ? `≈ ${brl(spent)} · ver em Reservas` : 'ver em Reservas'}</span></Link>
-          {fx && <div><small>Câmbio de {fmtDM(fx.date)}</small><b className="mono">€ {fx.brl.EUR.toFixed(2).replace('.', ',')}</b><span className="muted small">£ {fx.brl.GBP.toFixed(2).replace('.', ',')} · CHF {fx.brl.CHF.toFixed(2).replace('.', ',')}</span></div>}
+          {fx && <div><small>Câmbio {fxWhen(fx)}</small><b className="mono">€ {fx.brl.EUR.toFixed(2).replace('.', ',')}</b><span className="muted small">£ {fx.brl.GBP.toFixed(2).replace('.', ',')} · CHF {fx.brl.CHF.toFixed(2).replace('.', ',')}</span></div>}
         </div>
       </section>
 

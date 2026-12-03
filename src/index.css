@@ -1081,3 +1081,6 @@ body { background: var(--bg); }
   .sync-pill { font-size: 0; gap: 0; } .sync-pill svg { width: 18px; height: 18px; }
   .sync-pill { padding: 6px 9px; }
 }
+.fx-live{font-size:.75rem;color:var(--ok,#2f8f5b);font-weight:600;display:inline-flex;align-items:center;gap:4px}
+.fx-live::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;animation:fxpulse 2s infinite}
+@keyframes fxpulse{50%{opacity:.3}}
