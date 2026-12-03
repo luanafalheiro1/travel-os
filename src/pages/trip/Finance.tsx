@@ -357,7 +357,7 @@ function SheetCard({ t }: { t: Trip }) {
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
-  const [ask, setAsk] = useState(false);
+  
   const run = async (tr: Trip) => { setBusy(true); setMsg(''); try { const r = await syncSheet(tr); setMsg(`${r.n} gastos e ${r.fx} compras de moeda atualizados da planilha.`); } catch (e) { setMsg((e as Error).message); } setBusy(false); };
   // atualiza sozinho ao abrir, se a última leitura tiver mais de 10 minutos
   // abre o Financeiro: busca a planilha se a última leitura tiver mais de 2 min; e de novo a cada 5 min enquanto estiver aberto
@@ -374,7 +374,7 @@ function SheetCard({ t }: { t: Trip }) {
         tr.finance.fx.forEach(x => { if (!x.where) x.where = 'planilha'; });
       }
     });
-    setAsk(false); setUrl('');
+    setUrl('');
     setTimeout(() => { const tr = getDB().trips.find(x => x.id === t.id); if (tr) run(tr); }, 50);
   };
   if (!t.sheet?.id) return (
@@ -382,9 +382,8 @@ function SheetCard({ t }: { t: Trip }) {
       <div className="row"><FileSpreadsheet size={20} /><b>Ligar uma planilha do Google</b></div>
       <p className="muted small">O que vocês lançarem na planilha entra aqui sozinho. Células verdes viram "Pago". A planilha precisa estar em Compartilhar: "Qualquer pessoa com o link: Leitor".</p>
       <div className="row wrap"><input value={url} onChange={e => setUrl(e.target.value)} placeholder="Cole o link da planilha" style={{ flex: '1 1 260px' }} />
-        <button className="btn btn-primary btn-sm" onClick={() => { if (!sheetId(url)) { setMsg('Cole o link da planilha do Google.'); return; } setAsk(true); }}>Ligar</button></div>
-      {ask && <div className="note-box small stack-sm"><span>Os gastos que já estão aqui e não foram lançados durante a viagem (nem pela aba Compras) vão ser trocados pelos da planilha, para não ficarem em dobro. Os lançados na viagem ficam.</span>
-        <div className="row"><button className="btn btn-sm btn-primary" onClick={() => link(true)}>Pode trocar</button><button className="btn btn-sm" onClick={() => link(false)}>Não, só somar</button><button className="btn btn-sm btn-ghost" onClick={() => setAsk(false)}>Cancelar</button></div></div>}
+        <button className="btn btn-primary btn-sm" onClick={() => link(false)}>Ligar</button></div>
+      <p className="muted small">Não duplica: o que já está no app e também está na planilha (mesmo valor) vira um gasto só, e passa a seguir a planilha.</p>
       {msg && <p className="small err">{msg}</p>}
     </section>
   );
