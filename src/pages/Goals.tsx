@@ -179,7 +179,7 @@ function FxBox({ g }: { g: Goal }) {
   return (
     <div className={cls('fx-box', c.hit && 'hit')}>
       <div className="row wrap" style={{ gap: 6 }}>
-        <b className="small">{FX_NAME[cur]} agora: {r2(c.now)}</b>{fx && <FxStamp fx={fx} />}
+        <b className="small">{FX_NAME[cur]} agora: {r2(c.now)}</b>{fx && <FxStamp fx={fx} cur={cur === "BRL" ? "EUR" : cur} />}
         {g.fx.target ? <span className={cls('tag', c.hit ? 'ok' : 'warn')}>{c.hit ? 'Abaixo do alvo: bom momento para comprar' : `Faltam ${r2(c.diff)} para o alvo de ${r2(g.fx.target)}`}</span> : null}
       </div>
       {vals.length > 3 && (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-/* Câmbio em reais, em tempo real: dólar e euro pela Binance (ao segundo), libra e franco pela AwesomeAPI (cruzados pelo dólar).
+/* Câmbio em reais pela AwesomeAPI (mercado comercial, gratuita, sem chave; a fonte guarda cada cotação por até 5 min).
    O par EUR-BRL dessa fonte às vezes fica parado, então tudo é calculado pelo dólar (USD-BRL x EUR-USD etc.),
    que são os pares mais negociados. Se cair, usa o Frankfurter (BCE, 1x por dia) e, sem internet, a última guardada. */
 export type Cur = 'EUR' | 'GBP' | 'CHF' | 'USD' | 'BRL';
@@ -22,24 +22,12 @@ async function awe(pair: string): Promise<{ v: number; ts: number }> {
   const v = (Number(x.bid) + Number(x.ask)) / 2; if (!v) throw new Error(pair);
   return { v, ts: Number(x.timestamp) * 1000 };
 }
-/** Dólar e euro ao segundo pela Binance (USDT/BRL acompanha o dólar comercial; EUR/USDT o euro). */
-async function binance(): Promise<{ usd: number; eurusd: number }> {
-  const r = await fetch('https://api.binance.com/api/v3/ticker/price?symbols=%5B%22USDTBRL%22,%22EURUSDT%22%5D', { cache: 'no-store' });
-  if (!r.ok) throw new Error('binance');
-  const j: { symbol: string; price: string }[] = await r.json();
-  const g = (s: string) => Number(j.find(x => x.symbol === s)?.price);
-  const usd = g('USDTBRL'), eurusd = g('EURUSDT');
-  if (!(usd > 3 && usd < 10) || !(eurusd > 0.8 && eurusd < 1.5)) throw new Error('binance');
-  return { usd, eurusd };
-}
 async function live(): Promise<Fx> {
-  const [bn, gbp, chf] = await Promise.all([binance().catch(() => null), awe('GBP-USD'), awe('USD-CHF')]);
-  let usd: number, eurusd: number, at: number;
-  if (bn) { usd = bn.usd; eurusd = bn.eurusd; at = Date.now(); }
-  else { const [u, e] = await Promise.all([awe('USD-BRL'), awe('EUR-USD')]); usd = u.v; eurusd = e.v; at = Math.min(u.ts, e.ts); }
-  const t = new Date(at);
+  const [u, e, g, c] = await Promise.all([awe('USD-BRL'), awe('EUR-USD'), awe('GBP-USD'), awe('USD-CHF')]);
+  // hora mostrada = hora real da cotação (a mais antiga das quatro), não a hora do clique
+  const t = new Date(Math.min(u.ts, e.ts, g.ts, c.ts));
   return { live: true, at: Date.now(), date: t.toISOString().slice(0, 10), time: t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-    brl: { USD: usd, EUR: usd * eurusd, GBP: usd * gbp.v, CHF: usd / chf.v, BRL: 1 } };
+    brl: { USD: u.v, EUR: u.v * e.v, GBP: u.v * g.v, CHF: u.v / c.v, BRL: 1 } };
 }
 async function ecb(): Promise<Fx> {
   const r = await fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=BRL,GBP,CHF,USD');
