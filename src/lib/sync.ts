@@ -301,17 +301,27 @@ export async function handoffCode(): Promise<string> {
   const c = supa(); if (!c) throw new Error('Sincronização não configurada.');
   const { data } = await c.auth.getSession();
   if (!data.session) throw new Error('Entre primeiro.');
-  const code = 'TOS-' + data.session.refresh_token;
-  // este navegador sai (só aqui), para o código valer no app sem conflito
-  await c.auth.signOut({ scope: 'local' }); started = '';
+  // leva a sessão inteira (vale 1 hora sem precisar renovar). Não usa "sair" do servidor:
+  // isso invalidava o código. Este navegador só esquece a sessão e recarrega.
+  const code = 'PM-' + btoa(JSON.stringify({ a: data.session.access_token, r: data.session.refresh_token }));
+  try { await c.auth.stopAutoRefresh(); } catch { /* */ }
+  try { localStorage.removeItem('travelos:auth'); sessionStorage.setItem('travelos:handoff', code); sessionStorage.removeItem('travelos:just-login'); } catch { /* */ }
   return code;
 }
 export async function useHandoff(input: string) {
   const c = supa(); if (!c) throw new Error('Sincronização não configurada.');
-  const rt = input.trim().replace(/^TOS-/, '');
+  const raw = input.replace(/\s+/g, '');
+  if (raw.startsWith('PM-')) {
+    let tok: { a: string; r: string };
+    try { tok = JSON.parse(atob(raw.slice(3))); } catch { throw new Error('Código incompleto. Copie de novo no Safari.'); }
+    const { error } = await c.auth.setSession({ access_token: tok.a, refresh_token: tok.r });
+    if (error) throw new Error('Esse código venceu (vale cerca de 1 hora). Entre de novo pelo Google no Safari e gere outro.');
+    return;
+  }
+  const rt = raw.replace(/^TOS-/, '');
   if (rt.length < 8) throw new Error('Código incompleto. Copie de novo no Safari.');
   const { error } = await c.auth.refreshSession({ refresh_token: rt });
-  if (error) throw new Error('Esse código já foi usado ou venceu. Gere outro no Safari.');
+  if (error) throw new Error('Esse código é da versão antiga e não vale mais. Entre de novo pelo Google no Safari e gere outro.');
 }
 export const justLoggedIn = () => sessionStorage.getItem('travelos:just-login') === '1';
 

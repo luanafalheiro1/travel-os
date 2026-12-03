@@ -12,10 +12,11 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(() => loginError() || '');
   const [code, setCode] = useState('');
-  const [copied, setCopied] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(() => { try { return sessionStorage.getItem('travelos:handoff'); } catch { return null; } });
   const [handoff, setHandoff] = useState(() => isIOS() && !isStandalone() && justLoggedIn());
   const [skip, setSkip] = useState(() => { try { return sessionStorage.getItem(SKIP) === '1'; } catch { return false; } });
   const pwa = isStandalone(); const ios = isIOS();
+  const [showCode, setShowCode] = useState(false);
   const run = async (fn: () => Promise<void>) => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr((e as Error).message); } setBusy(false); };
 
   // 1) acabou de entrar pelo Safari no iPhone: oferece levar o login para o app da tela de início
@@ -27,7 +28,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
           {!copied ? <>
             <h1>Pronto, você entrou{s.email ? <><br /><small>{s.email}</small></> : ''}</h1>
             <p>Vocês usam o Pelu Mundo pelo ícone na tela de início do iPhone? Ele não enxerga o login feito aqui no Safari. Toque abaixo para levar o login para lá.</p>
-            <button className="btn btn-primary big" disabled={busy} onClick={() => run(async () => { const c = await handoffCode(); try { await navigator.clipboard.writeText(c); } catch { /* mostra na tela */ } setCopied(c); })}><Copy size={18} />Copiar código para o app</button>
+            <button className="btn btn-primary big" disabled={busy} onClick={() => run(async () => { const c = await handoffCode(); try { await navigator.clipboard.writeText(c); } catch { /* mostra na tela */ } setCopied(c); setTimeout(() => location.reload(), 600); })}><Copy size={18} />Copiar código para o app</button>
             <button className="btn btn-ghost" onClick={() => { sessionStorage.removeItem('travelos:just-login'); setHandoff(false); }}>Vou usar aqui no Safari mesmo</button>
           </> : <>
             <h1>Código copiado</h1>
@@ -36,8 +37,10 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
               <li>Abra o <b>Pelu Mundo</b> pelo ícone da tela de início.</li>
               <li>Toque no campo <b>"Colar código do Safari"</b> e cole.</li>
             </ol>
-            <code className="gate-code">{copied}</code>
-            <p className="muted small">O código funciona uma vez só. Se der errado, entre de novo pelo Google e gere outro.</p>
+            <button className="btn btn-primary big" onClick={() => { navigator.clipboard?.writeText(copied).catch(() => {}); }}><Copy size={18} />Copiar de novo</button>
+            <code className="gate-code">{copied.slice(0, 40)}…</code>
+            <p className="muted small">O código vale por cerca de 1 hora. Se der errado, entre de novo pelo Google aqui e gere outro.</p>
+            <button className="btn btn-ghost small" onClick={() => { try { sessionStorage.removeItem('travelos:handoff'); } catch { /* */ } setCopied(null); }}>Entrar de novo aqui</button>
           </>}
           {err && <p className="err small">{err}</p>}
         </div>
@@ -56,7 +59,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         <h1 className="gate-title">Pelu Mundo</h1>
         <p>Entrem com a conta Google de vocês. Assim tudo que um faz aparece na hora no celular do outro.</p>
         <button className="btn google-btn big" disabled={busy} onClick={() => run(signInGoogle)}>{busy ? <Loader2 className="spin" size={18} /> : <GoogleG />}Entrar com Google</button>
-        {ios && pwa && (
+        {!(ios && pwa) && !showCode && <button className="btn btn-ghost small" onClick={() => setShowCode(true)}>Tenho um código do Safari</button>}
+        {((ios && pwa) || showCode) && (
           <div className="gate-box">
             <p className="small"><Smartphone size={15} /> No iPhone, o Google abre no Safari. Depois de entrar lá, toque em <b>Copiar código para o app</b>, volte aqui e cole:</p>
             <form className="row" onSubmit={e => { e.preventDefault(); run(() => useHandoff(code)); }}>

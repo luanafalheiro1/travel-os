@@ -76,7 +76,7 @@ export default function SyncPanel() {
         {ios && !pwa && (
           <div className={justLoggedIn() ? 'note-box stack-sm' : 'handoff stack-sm'}>
             <p className="small" style={{ margin: 0 }}><Smartphone size={14} /> <b>Usa o Pelu Mundo pelo ícone da tela de início?</b> Ele não enxerga o login feito aqui no Safari. Toque no botão abaixo, volte ao app e cole o código em Ajustes.</p>
-            <button className="btn btn-primary btn-sm" style={{ alignSelf: 'start' }} onClick={() => run(async () => { const c = await handoffCode(); try { await navigator.clipboard.writeText(c); } catch { /* mostra na tela */ } setHo(c); })}><Copy size={14} />Levar o login para o app</button>
+            <button className="btn btn-primary btn-sm" style={{ alignSelf: 'start' }} onClick={() => run(async () => { const c = await handoffCode(); try { await navigator.clipboard.writeText(c); } catch { /* mostra na tela */ } setHo(c); setTimeout(() => location.reload(), 600); })}><Copy size={14} />Levar o login para o app</button>
           </div>
         )}
         <div className="row wrap"><span className="small">Neste aparelho, quem usa é:</span>
