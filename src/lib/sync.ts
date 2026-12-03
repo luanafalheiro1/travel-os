@@ -116,7 +116,11 @@ export async function initSync(api: StoreApi) {
   api.subscribe(() => { if (!applyingRemote) schedulePush(); });
   c.auth.onAuthStateChange((_e, s) => { if (s) start(s); else { setUI({ status: 'signed-out', email: undefined }); channel?.unsubscribe(); channel = null; } });
   const back = sessionStorage.getItem('travelos:login');
-  if (back) { sessionStorage.removeItem('travelos:login'); try { await c.auth.setSession(JSON.parse(back)); sessionStorage.setItem('travelos:just-login', '1'); } catch { /* link vencido */ } }
+  if (back) { sessionStorage.removeItem('travelos:login'); try {
+    const { error } = await c.auth.setSession(JSON.parse(back));
+    if (error) throw error;
+    sessionStorage.setItem('travelos:just-login', '1');
+  } catch (e) { sessionStorage.removeItem('travelos:just-login'); sessionStorage.setItem('travelos:login-error', 'o login do Google não foi concluído: ' + ((e as Error).message || 'tente de novo')); } }
   const { data } = await c.auth.getSession();
   if (data.session) start(data.session); else setUI({ status: 'signed-out' });
   addEventListener('online', () => { if (mem.space) { pull(); schedulePush(0); } });
@@ -300,7 +304,12 @@ export const APP_URL = 'https://luanafalheiro1.github.io/travel-os/';
 export async function setPassword(pw: string) {
   const c = supa(); if (!c) throw new Error('Sincronização não configurada.');
   if (pw.length < 6) throw new Error('A senha precisa ter pelo menos 6 caracteres.');
+  // garante a sessão antes (o Safari pode ter perdido o login no meio do caminho)
+  let { data } = await c.auth.getSession();
+  if (!data.session) { const r = await c.auth.refreshSession(); data = { session: r.data.session } as typeof data; }
+  if (!data.session) throw new Error('SEM_SESSAO');
   const { error } = await c.auth.updateUser({ password: pw });
+  if (error && /session/i.test(error.message)) throw new Error('SEM_SESSAO');
   if (error) throw new Error(/same|different/i.test(error.message) ? 'Essa já é a sua senha. Pode usar no app.' : 'Não consegui salvar a senha: ' + error.message);
 }
 export async function signInPassword(email: string, pw: string) {

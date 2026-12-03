@@ -19,7 +19,10 @@ export function PasswordSetup({ onDone }: { onDone?: () => void }) {
       <input type="password" autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} placeholder="Senha (mínimo 6 caracteres)" />
       <input type="password" autoComplete="new-password" value={pw2} onChange={e => setPw2(e.target.value)} placeholder="Repita a senha" />
       <button className="btn btn-primary" disabled={busy || pw.length < 6}>{busy && <Loader2 className="spin" size={16} />}Salvar senha</button>
-      {err && <p className="err small" style={{ margin: 0 }}>{err}</p>}
+      {err === 'SEM_SESSAO' ? <div className="stack-sm">
+        <p className="err small" style={{ margin: 0 }}>O login do Google não ficou salvo neste navegador, então não dá para criar a senha ainda. Toque abaixo para entrar de novo e, na volta, crie a senha.</p>
+        <button type="button" className="btn google-btn" onClick={() => { try { sessionStorage.setItem('travelos:just-login', '1'); } catch { /* */ } signInGoogle().catch(e => setErr((e as Error).message)); }}><GoogleG />Entrar com Google de novo</button>
+      </div> : err && <p className="err small" style={{ margin: 0 }}>{err}</p>}
     </form>
   );
 }
