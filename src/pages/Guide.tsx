@@ -4,6 +4,7 @@ import { Download, MapPin, Navigation, Share2 } from 'lucide-react';
 import { fetchGuide, type GuideData, type GuidePlace } from '../lib/guide';
 import { ensureMaps, setGuideMapsKey } from '../lib/gmaps';
 import { CoverImg } from '../components/trip-ui';
+import { GPhoto } from '../components/bits';
 import { gmPlace } from '../lib/util';
 
 /* Guia público da viagem: página bonita para compartilhar e salvar em PDF. */
@@ -32,23 +33,27 @@ export default function Guide() {
       .catch(() => setState('error'));
   }, [gid]);
 
+  if (state === 'loading') return <div className="guide-msg">Carregando o guia…</div>;
+  if (state !== 'ok' || !g) return <div className="guide-msg"><h1>Guia não encontrado</h1><p>O link pode ter sido desativado por quem publicou.</p></div>;
+  return <GuideView g={g} />;
+}
+
+/** O guia em si: usado no link público e no PDF do roteiro (photos = foto de cada lugar). */
+export function GuideView({ g, photos, shareUrl, top }: { g: GuideData; photos?: boolean; shareUrl?: string | null; top?: React.ReactNode }) {
   // dias agrupados por cidade, na ordem da viagem
   const runs = useMemo(() => {
-    if (!g) return [];
     const out: { city: string; days: GuideData['days'] }[] = [];
     g.days.forEach(d => { const last = out[out.length - 1]; if (last && last.city === d.city) last.days.push(d); else out.push({ city: d.city, days: [d] }); });
     return out.filter(r => r.city);
   }, [g]);
 
-  if (state === 'loading') return <div className="guide-msg">Carregando o guia…</div>;
-  if (state !== 'ok' || !g) return <div className="guide-msg"><h1>Guia não encontrado</h1><p>O link pode ter sido desativado por quem publicou.</p></div>;
 
   const share = async () => {
-    const url = location.href;
+    const url = shareUrl || location.href;
     try { if (navigator.share) { await navigator.share({ title: g.title, text: `Nosso roteiro: ${g.title}`, url }); return; } } catch { return; }
     try { await navigator.clipboard.writeText(url); alert('Link copiado.'); } catch { prompt('Copie o link:', url); }
   };
-  const stayIn = (c: string) => (g.stays || []).filter(s => s.city === c);
+  const stayIn = (c: string, days: GuideData['days']) => (g.stays || []).filter(s => s.city === c && s.checkin <= days[days.length - 1].date && s.checkout > days[0].date);
   const eatsIn = (c: string) => (g.eats || []).filter(e => e.city === c).sort((a, b) => Number(!!b.love) - Number(!!a.love));
   const tipsIn = (c: string) => (g.tips || []).filter(t => t.city === c && t.items.length);
   const otherTips = (g.tips || []).filter(t => t.items.length && !runs.some(r => r.city === t.city));
@@ -56,6 +61,7 @@ export default function Guide() {
 
   return (
     <article className="guide">
+      {top}
       <header className="guide-hero">
         <CoverImg q={g.cover} className="guide-cover" width={1600} />
         <div className="guide-shade" />
@@ -68,7 +74,7 @@ export default function Guide() {
         </div>
         <div className="guide-actions no-print">
           <button className="btn" onClick={() => window.print()}><Download size={16} />Salvar em PDF</button>
-          <button className="btn btn-primary" onClick={share}><Share2 size={16} />Compartilhar</button>
+          {shareUrl !== null && <button className="btn btn-primary" onClick={share}><Share2 size={16} />Compartilhar link</button>}
         </div>
       </header>
 
@@ -89,7 +95,7 @@ export default function Guide() {
             <div className="guide-city-t"><span>{String(i + 1).padStart(2, '0')}</span><h2>{r.city}</h2><small>{r.days.length} {r.days.length === 1 ? 'dia' : 'dias'}</small></div>
           </div>
 
-          {stayIn(r.city).map((s, k) => (
+          {stayIn(r.city, r.days).map((s, k) => (
             <p key={k} className="guide-stay">🏨 <b>Onde ficamos:</b> {s.q ? <a href={gmPlace(s.q)} target="_blank" rel="noopener">{s.name}</a> : s.name} <span className="muted">· {dm(s.checkin)} a {dm(s.checkout)}</span></p>
           ))}
 
@@ -106,12 +112,13 @@ export default function Guide() {
                 {d.items.length > 0 && (
                   <ol className="guide-items">
                     {d.items.map((it, k) => { const href = placeLink(it); return (
-                      <li key={k}>
+                      <li key={k} className={photos && it.q ? 'with-ph' : undefined}>
                         {it.time ? <span className="guide-time">{it.time}</span> : <span className="guide-dot" />}
                         <div>
                           {href ? <a href={href} target="_blank" rel="noopener">{it.name}</a> : <b>{it.name}</b>}
                           {it.note && <p>{it.note}</p>}
                         </div>
+                        {photos && it.q && <GPhoto q={it.q} className="guide-ph" width={360} />}
                       </li>
                     ); })}
                   </ol>
@@ -124,7 +131,7 @@ export default function Guide() {
           {eatsIn(r.city).length > 0 && (
             <div className="guide-box">
               <h3>Onde comer em {r.city}</h3>
-              <ul>{eatsIn(r.city).map((e, k) => <li key={k}>{e.love ? '❤️ ' : ''}{e.q ? <a href={gmPlace(e.q)} target="_blank" rel="noopener">{e.name}</a> : e.name}{e.note ? <span className="muted"> · {e.note}</span> : ''}</li>)}</ul>
+              <ul>{eatsIn(r.city).map((e, k) => <li key={k}>{e.love ? '🔥 ' : '😋 '}{e.q ? <a href={gmPlace(e.q)} target="_blank" rel="noopener">{e.name}</a> : e.name}{e.note ? <span className="muted"> · {e.note}</span> : ''}</li>)}</ul>
             </div>
           )}
           {tipsIn(r.city).map((t, k) => (
@@ -140,7 +147,7 @@ export default function Guide() {
         </section>
       )}
 
-      <footer className="guide-foot"><MapPin size={14} />Roteiro feito no Travel OS · atualizado em {new Date(g.at).toLocaleDateString('pt-BR')}</footer>
+      <footer className="guide-foot"><MapPin size={14} />Roteiro feito no Pelu Mundo · atualizado em {new Date(g.at).toLocaleDateString('pt-BR')}</footer>
     </article>
   );
 }

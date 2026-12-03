@@ -28,6 +28,7 @@ const Flights = lazyRetry(() => import('./pages/Flights'));
 const Spend = lazyRetry(() => import('./pages/Spend'));
 import Goals from './pages/Goals';
 const Guide = lazyRetry(() => import('./pages/Guide'));
+const TripPdf = lazyRetry(() => import('./pages/trip/TripPdf'));
 
 const ToastCtx = createContext<(m: string) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
@@ -101,7 +102,7 @@ function Shell() {
     <>
       <header className="topbar">
         <div className="topbar-in">
-          <NavLink to="/" className="brand"><span className="brand-mark">✈</span><span className="brand-t">Travel OS<small>{db.settings.spaceName || 'Pelu Mundo'}</small></span></NavLink>
+          <NavLink to="/" className="brand"><span className="brand-mark">✈</span><span className="brand-t brand-solo">{db.settings.spaceName || 'Pelu Mundo'}</span></NavLink>
           <nav className="topnav">
             {NAV.map(n => <NavLink key={n.to} to={n.to} end={n.end} title={n.label}><n.icon size={16} /><span>{n.label}</span></NavLink>)}
           </nav>
@@ -119,6 +120,7 @@ function Shell() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/viagens" element={<Trips />} />
+          <Route path="/viagem/:id/pdf" element={<TripPdf />} />
           <Route path="/viagem/:id" element={<TripPage />} />
           <Route path="/viagem/:id/:tab" element={<TripPage />} />
           <Route path="/lugares" element={<Places />} />

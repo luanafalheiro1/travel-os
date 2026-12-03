@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams , Link } from 'react-router-dom';
 import {
   DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, pointerWithin, useDroppable, useSensor, useSensors,
   type CollisionDetection, type DragEndEvent, type DragStartEvent,
@@ -7,6 +7,7 @@ import {
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { AlertTriangle, ArrowDownUp, Clock, ExternalLink, Footprints, TrainFront, GripVertical, Lightbulb, Loader2, LocateFixed, MoreHorizontal, Route, Star, Trash2, Train } from 'lucide-react';
+import { FileDown } from 'lucide-react';
 import { updateTrip } from '../../lib/store';
 import { locate, useMaps } from '../../lib/gmaps';
 import { cityInfo } from '../../data/cities';
@@ -257,6 +258,7 @@ export default function Itinerary({ t }: { t: Trip }) {
             <button className="btn btn-sm" onClick={() => setDay(d => { d.items = [...d.items].sort((a, b) => (a.time || '99').localeCompare(b.time || '99')); })}><Clock size={14} />Ordenar por horário</button>
             <button className="btn btn-sm" disabled={day.items.filter(i => !i.time && coord(i)).length < 3} onClick={() => { setDay(d => { d.items = byProximity(d.items); }); toast('Reordenei os lugares sem horário pela proximidade.'); }}><ArrowDownUp size={14} />Otimizar trajeto</button>
             {routes.map((u, k) => <a key={u} className="btn btn-sm" href={u} target="_blank" rel="noopener"><Route size={14} />Rota no Google Maps{routes.length > 1 ? ` ${k + 1}/${routes.length}` : ''}</a>)}
+            <Link className="btn btn-sm btn-primary" to={`/viagem/${t.id}/pdf`}><FileDown size={14} />PDF do roteiro com fotos</Link>
           </div>
           {pts.length > 1 && <p className="muted small row"><Footprints size={14} />Neste dia: ≈ {fmtKm(walkKm)} a pé e ≈ {Math.round(moveMin / 5) * 5} min de deslocamento no total (estimativa){longLegs ? ', fora o trem de ida e volta' : ''}.</p>}
           <DistanceTable items={day.items} />

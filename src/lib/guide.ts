@@ -38,7 +38,9 @@ export function buildGuide(t: Trip, o: GuideOpts): GuideData {
     })),
     stays: o.stays ? t.stays.map(x => ({ name: x.name, city: x.city, checkin: x.checkin, checkout: x.checkout, q: x.q })) : undefined,
     legs: t.legs.map(l => ({ date: l.date, from: l.from, to: l.to, mode: l.mode, dep: o.times ? l.dep : undefined, arr: o.times ? l.arr : undefined })),
-    eats: o.eats ? (t.eats || []).filter(e => !Object.values(e.votes || {}).includes('down')).map(e => ({ name: e.name, city: e.city, note: o.notes ? e.note : undefined, q: e.q || e.name + ', ' + e.city, love: Object.values(e.votes || {}).includes('love') })) : undefined,
+    // só os que vocês marcaram como "precisamos ir" ou "vontade de comer lá"
+    eats: o.eats ? (t.eats || []).map(e => { const v = Object.values(e.votes || {}); const p = e.prio || (v.includes('love') ? 'must' : v.includes('up') ? 'want' : v.includes('down') ? 'meh' : null); return { e, p }; })
+      .filter(x => x.p === 'must' || x.p === 'want').map(({ e, p }) => ({ name: e.name, city: e.city, note: o.notes ? e.note : undefined, q: e.q || e.name + ', ' + e.city, love: p === 'must' })) : undefined,
     tips: o.tips ? t.tips : undefined,
     at: Date.now(),
   };

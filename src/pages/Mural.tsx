@@ -5,7 +5,7 @@ import { cls, uid } from '../lib/util';
 import type { Note } from '../types';
 import { Empty } from '../components/bits';
 import Wishes from './Wishes';
-import { useMe } from '../lib/me';
+import { useMe, useMeLocked } from '../lib/me';
 
 const when = (ts: number) => new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
@@ -13,13 +13,14 @@ export default function Mural() {
   const db = useDB();
   const people = db.settings.people || ['Luana', 'Pedro'];
   const [me, setWho] = useMe();
+  const locked = useMeLocked();
   const [msg, setMsg] = useState('');
   const board = [...(db.board || [])].sort((a, b) => b.ts - a.ts);
   const notes = [...(db.notes || [])].sort((a, b) => b.ts - a.ts);
   const [open, setOpen] = useState<string | null>(null);
 
   const send = () => { const text = msg.trim(); if (!text) return; update(d => { d.board = [...(d.board || []), { id: uid(), author: me, text, ts: Date.now() }]; }); setMsg(''); };
-  const newNote = () => { const n: Note = { id: uid(), title: 'Nova anotação', body: '', author: me, ts: Date.now() }; update(d => { d.notes = [...(d.notes || []), n]; }); setOpen(n.id); };
+  const newNote = () => { const n: Note = { id: uid(), title: 'Nova anotação', body: '', author: me, owner: me, ts: Date.now() }; update(d => { d.notes = [...(d.notes || []), n]; }); setOpen(n.id); };
   const editNote = (id: string, patch: Partial<Note>) => update(d => { const n = (d.notes || []).find(x => x.id === id); if (n) Object.assign(n, patch, { ts: Date.now(), author: me }); });
 
   return (
@@ -27,9 +28,10 @@ export default function Mural() {
       <div className="row wrap">
         <div><span className="eyebrow">{db.settings.spaceName || 'Pelu Mundo'}</span><h1>Nós dois</h1><p className="muted">Recados, anotações e a lista de desejos de vocês.</p></div>
         <span className="sp" />
+        {locked ? <span className="tag ok">Você é {me}</span> : (
         <div className="seg" role="group" aria-label="Quem está escrevendo">
           {people.map(p => <button key={p} className={me === p ? 'on' : ''} aria-pressed={me === p} onClick={() => setWho(p)}>Sou {p}</button>)}
-        </div>
+        </div>)}
       </div>
 
       <div className="mural">
@@ -42,11 +44,11 @@ export default function Mural() {
           {!board.length && <Empty title="Nenhum recado ainda">Deixe o primeiro: um lembrete, um "comprei o trem!", um carinho.</Empty>}
           <ul className="msgs">
             {board.map(m => (
-              <li key={m.id} className={cls('msg', m.author === people[1] && 'other', m.done && 'done')}>
+              <li key={m.id} className={cls('msg', m.author !== me && 'other', m.done && 'done')}>
                 <div className="msg-b"><small className="mono">{m.author} · {when(m.ts)}</small><p>{m.text}</p></div>
                 <div className="row">
                   <button className="icon-btn sm" aria-label={m.done ? 'Marcar como não visto' : 'Marcar como visto'} onClick={() => update(d => { const x = d.board!.find(y => y.id === m.id); if (x) x.done = !x.done; })}><Check size={14} /></button>
-                  <button className="icon-btn sm" aria-label="Apagar recado" onClick={() => update(d => { d.board = d.board!.filter(y => y.id !== m.id); })}><Trash2 size={14} /></button>
+                  {m.author === me && <button className="icon-btn sm" aria-label="Apagar recado" onClick={() => { if (confirm('Apagar este recado?')) update(d => { d.board = d.board!.filter(y => y.id !== m.id); }); }}><Trash2 size={14} /></button>}
                 </div>
               </li>
             ))}
@@ -62,7 +64,7 @@ export default function Mural() {
                 <input id={'nt-' + n.id} value={n.title} maxLength={80} onChange={e => editNote(n.id, { title: e.target.value })} aria-label="Título" />
                 <textarea id={'nb-' + n.id} rows={7} value={n.body} maxLength={5000} onChange={e => editNote(n.id, { body: e.target.value })} aria-label="Texto" placeholder="Escreva aqui…" />
                 <div className="row"><small className="muted">Última edição: {n.author}, {when(n.ts)}</small><span className="sp" />
-                  <button className="icon-btn sm" aria-label="Apagar anotação" onClick={() => { update(d => { d.notes = d.notes!.filter(x => x.id !== n.id); }); setOpen(null); }}><Trash2 size={14} /></button>
+                  {(n.owner || n.author) === me && <button className="icon-btn sm" aria-label="Apagar anotação" onClick={() => { if (!confirm('Apagar esta anotação?')) return; update(d => { d.notes = d.notes!.filter(x => x.id !== n.id); }); setOpen(null); }}><Trash2 size={14} /></button>}
                   <button className="btn btn-sm" onClick={() => setOpen(null)}>Pronto</button></div>
               </div>
             ) : (

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom';
-import { FileText, History, UtensilsCrossed, Wallet, ImagePlus, ShoppingBag, ArrowLeft, BedDouble, ChevronDown, CalendarDays, CheckCircle2, CircleDashed, ClipboardList, Copy, Globe, Lightbulb, Map as MapIcon, NotebookPen, Pencil, Plane, Route, Ticket, Users, X } from 'lucide-react';
+import { FileText, History, UtensilsCrossed, Wallet, ImagePlus, ShoppingBag, ArrowLeft, BedDouble, ChevronDown, FileDown, CalendarDays, CheckCircle2, CircleDashed, ClipboardList, Copy, Globe, Lightbulb, Map as MapIcon, NotebookPen, Pencil, Plane, Route, Ticket, Users, X } from 'lucide-react';
 import StayPay from '../components/StayPay';
 import ShareGuide from './trip/ShareGuide';
 import { update, updateTrip, useDB } from '../lib/store';
@@ -143,6 +143,7 @@ function Overview({ t }: { t: Trip }) {
           <div className="row wrap" style={{ marginTop: 14 }}>
             <button className="btn btn-primary" onClick={() => nav(`/viagem/${t.id}/roteiro`)}><Route size={16} />Abrir roteiro</button>
             <button className="btn" onClick={share}><Copy size={16} />Copiar roteiro com links</button>
+            <Link className="btn" to={`/viagem/${t.id}/pdf`}><FileDown size={16} />PDF do roteiro com fotos</Link>
           </div>
         </div>
 

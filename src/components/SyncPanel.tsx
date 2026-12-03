@@ -29,7 +29,7 @@ export default function SyncPanel() {
       <h2 className="row">{s.status === 'ok' ? <Cloud size={20} /> : <CloudOff size={20} />}Sincronização</h2>
       {s.status === 'signed-out' && <>
         <p className="muted">Entrem com o e-mail para que viagens, financeiro, recados, documentos e fotos fiquem iguais no celular de vocês dois. O app continua funcionando sem internet e sincroniza quando a conexão volta.</p>
-        {ho && <div className="note-box stack-sm"><b>Código copiado.</b><span className="small">Agora feche o Safari, abra o Travel OS pela tela de início e, em Ajustes, cole em "Já entrei pelo Safari". O código só funciona uma vez.</span><code className="small" style={{ wordBreak: 'break-all' }}>{ho}</code></div>}
+        {ho && <div className="note-box stack-sm"><b>Código copiado.</b><span className="small">Agora feche o Safari, abra o Pelu Mundo pela tela de início e, em Ajustes, cole em "Já entrei pelo Safari". O código só funciona uma vez.</span><code className="small" style={{ wordBreak: 'break-all' }}>{ho}</code></div>}
         <button className="btn google-btn" onClick={() => run(signInGoogle)} disabled={busy}><GoogleG />Entrar com Google</button>
         {pwa && ios && (
           <div className="handoff stack-sm">
@@ -75,7 +75,7 @@ export default function SyncPanel() {
         <p className="small">Conectada como <b>{s.email}</b>.</p>
         {ios && !pwa && (
           <div className={justLoggedIn() ? 'note-box stack-sm' : 'handoff stack-sm'}>
-            <p className="small" style={{ margin: 0 }}><Smartphone size={14} /> <b>Usa o Travel OS pelo ícone da tela de início?</b> Ele não enxerga o login feito aqui no Safari. Toque no botão abaixo, volte ao app e cole o código em Ajustes.</p>
+            <p className="small" style={{ margin: 0 }}><Smartphone size={14} /> <b>Usa o Pelu Mundo pelo ícone da tela de início?</b> Ele não enxerga o login feito aqui no Safari. Toque no botão abaixo, volte ao app e cole o código em Ajustes.</p>
             <button className="btn btn-primary btn-sm" style={{ alignSelf: 'start' }} onClick={() => run(async () => { const c = await handoffCode(); try { await navigator.clipboard.writeText(c); } catch { /* mostra na tela */ } setHo(c); })}><Copy size={14} />Levar o login para o app</button>
           </div>
         )}

@@ -18,7 +18,7 @@ export function SyncWarning() {
   const s = useSync();
   if (s.status !== 'signed-out') return null;
   return (
-    <Link to="/config" className="sync-warn">
+    <Link to="/config" className="sync-warn no-print">
       <CloudOff size={20} />
       <span><b>Este aparelho não está conectado à conta.</b> O que vocês fazem aqui fica só nele e o outro não vê. Toque para entrar.</span>
     </Link>

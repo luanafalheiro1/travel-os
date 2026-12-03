@@ -221,7 +221,7 @@ export type Cover = { kind: 'local'; id: string } | { kind: 'google'; q: string;
 
 export interface Doc { id: string; trip: string; title: string; kind: string; person?: string; name: string; type: string; size: number; ts: number }
 export interface Message { id: string; author: string; text: string; ts: number; done?: boolean }
-export interface Note { id: string; title: string; body: string; author: string; ts: number }
+export interface Note { id: string; title: string; body: string; author: string; ts: number; /** quem criou (só essa pessoa pode apagar) */ owner?: string }
 
 export interface DB {
   version: 1;

@@ -26,14 +26,14 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
           <span className="brand-mark big">✈</span>
           {!copied ? <>
             <h1>Pronto, você entrou{s.email ? <><br /><small>{s.email}</small></> : ''}</h1>
-            <p>Vocês usam o Travel OS pelo ícone na tela de início do iPhone? Ele não enxerga o login feito aqui no Safari. Toque abaixo para levar o login para lá.</p>
+            <p>Vocês usam o Pelu Mundo pelo ícone na tela de início do iPhone? Ele não enxerga o login feito aqui no Safari. Toque abaixo para levar o login para lá.</p>
             <button className="btn btn-primary big" disabled={busy} onClick={() => run(async () => { const c = await handoffCode(); try { await navigator.clipboard.writeText(c); } catch { /* mostra na tela */ } setCopied(c); })}><Copy size={18} />Copiar código para o app</button>
             <button className="btn btn-ghost" onClick={() => { sessionStorage.removeItem('travelos:just-login'); setHandoff(false); }}>Vou usar aqui no Safari mesmo</button>
           </> : <>
             <h1>Código copiado</h1>
             <ol className="gate-steps">
               <li>Feche o Safari.</li>
-              <li>Abra o <b>Travel OS</b> pelo ícone da tela de início.</li>
+              <li>Abra o <b>Pelu Mundo</b> pelo ícone da tela de início.</li>
               <li>Toque no campo <b>"Colar código do Safari"</b> e cole.</li>
             </ol>
             <code className="gate-code">{copied}</code>
@@ -53,7 +53,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     <div className="gate">
       <div className="gate-card">
         <span className="brand-mark big">✈</span>
-        <h1>Travel OS<br /><small>Pelu Mundo</small></h1>
+        <h1 className="gate-title">Pelu Mundo</h1>
         <p>Entrem com a conta Google de vocês. Assim tudo que um faz aparece na hora no celular do outro.</p>
         <button className="btn google-btn big" disabled={busy} onClick={() => run(signInGoogle)}>{busy ? <Loader2 className="spin" size={18} /> : <GoogleG />}Entrar com Google</button>
         {ios && pwa && (
