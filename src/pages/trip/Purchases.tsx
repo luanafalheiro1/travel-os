@@ -46,7 +46,18 @@ function officialLink(p: Purchase): { url: string; known: boolean } {
   if (p.url && !RESELLER.test(p.url)) return { url: p.url, known: true };
   return { url: `https://www.google.com/search?q=${encodeURIComponent(qName(p) + (p.city ? ' ' + p.city : '') + ' official tickets')}`, known: false };
 }
-const gygLink = (p: Purchase) => `https://www.getyourguide.com/s/?q=${encodeURIComponent(qName(p) + (p.city ? ' ' + p.city : ''))}`;
+/** O GetYourGuide busca melhor em inglês. */
+const GYG_Q: [string, string][] = [
+  ['anne frank', 'Anne Frank House'], ['van gogh', 'Van Gogh Museum'], ['heineken', 'Heineken Experience'],
+  ['keukenhof', 'Keukenhof'], ['san marco', "St. Mark's Basilica"], ['barco pelos canais', 'Amsterdam canal cruise'], ['west end', 'West End show London'],
+];
+const CITY_EN: Record<string, string> = { 'Amsterdã': 'Amsterdam', 'Veneza': 'Venice', 'Londres': 'London', 'Bruxelas': 'Brussels', 'Milão': 'Milan', 'Edimburgo': 'Edinburgh', 'Lago di Como': 'Lake Como', 'Bruges': 'Bruges', 'Paris': 'Paris' };
+function gygLink(p: Purchase) {
+  const n = norm(p.name); const hit = GYG_Q.find(([k]) => n.includes(k));
+  const city = p.city ? (CITY_EN[p.city] || p.city) : '';
+  const q = hit ? (hit[1].toLowerCase().includes(city.toLowerCase()) ? hit[1] : `${hit[1]} ${city}`) : `${qName(p)} ${city}`;
+  return `https://www.getyourguide.com/s/?q=${encodeURIComponent(q.trim())}`;
+}
 
 const lowest = (ps: PricePoint[], fx: ReturnType<typeof useFx>) =>
   ps.reduce<PricePoint | null>((m, p) => { const a = toBRL(fx, p.value, p.currency) ?? p.value, b = m ? (toBRL(fx, m.value, m.currency) ?? m.value) : Infinity; return a < b ? p : m; }, null);
@@ -225,7 +236,7 @@ function SiteCompare({ p, fx }: { p: Purchase; fx: ReturnType<typeof useFx> }) {
       {sites.length > 1 && <div className="cmp-row">{sites.map(([site, x]) => (
         <span key={site} className={cls('cmp-chip', site === best && 'best')}><small>{site}</small><b>{money(x.value, x.currency)}</b>{site === best && <em>mais barato</em>}</span>
       ))}</div>}
-      {others.length > 0 && <small className="muted">Comparar em: {others.map((s, i) => <span key={s}>{i ? ' · ' : ''}<a href={searchLink(p, s)} target="_blank" rel="noopener">{s}</a></span>)}</small>}
+      {others.length > 0 && <small className="muted">Comparar em: {others.map((s, i) => <span key={s}>{i ? ' · ' : ''}<a href={s === 'Site oficial' ? officialLink(p).url : s === 'GetYourGuide' ? gygLink(p) : searchLink(p, s)} target="_blank" rel="noopener">{s}</a></span>)}</small>}
     </div>
   );
 }
