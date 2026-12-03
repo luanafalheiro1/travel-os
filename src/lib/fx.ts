@@ -65,7 +65,7 @@ export function useFx() {
   return fx;
 }
 /** "ao vivo, 14:20" ou "BCE, 03/12" */
-export const fxWhen = (fx: Fx) => fx.live ? `ao vivo · ${fx.time}` : `BCE · ${fx.date.split('-').reverse().slice(0, 2).join('/')}`;
+export const fxWhen = (fx: Fx) => fx.live ? 'ao vivo' : `BCE · ${fx.date.split('-').reverse().slice(0, 2).join('/')}`;
 
 export const money = (v: number, c: Cur) => `${SYM[c]} ${v.toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 export const toBRL = (fx: Fx | null, v: number, c: Cur) => fx ? v * fx.brl[c] : null;

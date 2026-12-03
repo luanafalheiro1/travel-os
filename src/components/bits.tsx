@@ -3,6 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Star, TrainFront, Bus,
 import { cachedPhoto, photoFor, useMaps } from '../lib/gmaps';
 import { photoURL, useDB } from '../lib/store';
 import { cityInfo } from '../data/cities';
+import { useHereWeather, wxLabel } from '../lib/weather';
 import { MO, MOL, WD, WDL, cls, iso, pd, timeIn, today, tzOffsetHours } from '../lib/util';
 import type { Trip } from '../types';
 
@@ -52,6 +53,7 @@ const sameNow = (a: string, b: string) => timeIn(a) === timeIn(b);
 
 export function Clock({ trip }: { trip?: Trip | null }) {
   const now = useNow();
+  const hereWx = useHereWeather();
   const s = useDB().settings;
   const home = s.homeTz || 'America/Sao_Paulo';
   const homeName = s.homeCity || 'Rio';
@@ -67,10 +69,11 @@ export function Clock({ trip }: { trip?: Trip | null }) {
   return (
     <div className="clock" title="Data e hora agora">
       <CalendarDays size={15} />
-      <span>{WD[now.getDay()]}, {now.getDate()} {MO[now.getMonth()]}</span>
+      <span><span className="clock-wd">{WD[now.getDay()]}, </span>{now.getDate()} {MO[now.getMonth()]}</span>
       <span className="clock-sep" />
       <Clock3 size={15} />
       <b>{now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</b>
+      {hereWx && (() => { const [ico, lbl] = wxLabel(hereWx.code, hereWx.day); return <span className="clock-wx" title={`Agora onde vocês estão: ${lbl}, ${hereWx.temp}°C`}>{ico} {hereWx.temp}°</span>; })()}
       {other && <span className="clock-dest">{other.name} <b>{timeIn(other.tz, now)}</b></span>}
     </div>
   );
