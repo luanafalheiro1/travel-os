@@ -168,17 +168,30 @@ export default function Home() {
   const countries = new Map<string, Trip[]>();
   trips.forEach(t => tripCountries(t).forEach(c => countries.set(c, [...(countries.get(c) || []), t])));
   const visitedCountries = new Set(done.flatMap(tripCountries));
-  // Contagem de países visitados: viagens concluídas + "Onde já estive" + o Vaticano
-  // (que aparece dentro de Roma no roteiro, mas conta como país). Junta pelo código do país.
-  const paises = new Map<string, string>(); // código → nome
-  const juntar = (cc: string, nome: string) => { const k = (cc || nome).toUpperCase(); if (k && !paises.has(k)) paises.set(k, nome); };
+  // Países e cidades visitados: viagens concluídas + "Onde já estive" + o Vaticano
+  // (que aparece dentro de Roma no roteiro, mas conta como país). Países se juntam pelo código.
+  const paises = new Map<string, { nome: string; de: Set<string> }>(); // código → nome e de onde veio
+  const juntar = (cc: string, nome: string, de: string) => {
+    const k = (cc || nome).toUpperCase(); if (!k) return;
+    const e = paises.get(k) || { nome, de: new Set<string>() }; e.de.add(de); paises.set(k, e);
+  };
+  const cidades = new Map<string, { nome: string; cc: string; de: Set<string> }>();
+  const juntarCidade = (nome: string, cc: string, de: string) => {
+    const k = norm(nome); if (!k) return;
+    const e = cidades.get(k) || { nome, cc, de: new Set<string>() }; e.de.add(de); cidades.set(k, e);
+  };
   done.forEach(t => {
-    tripCountries(t).forEach(c => juntar(countryCode(c), c));
-    if (t.days.some(d => d.items.some(i => /vatic/i.test(i.name)))) juntar('VA', 'Vaticano');
+    tripCountries(t).forEach(c => juntar(countryCode(c), c, t.name));
+    t.cities.forEach(c => juntarCidade(c, countryCode(cityInfo(c)?.country || ''), t.name));
+    if (t.days.some(d => d.items.some(i => /vatic/i.test(i.name)))) { juntar('VA', 'Vaticano', t.name); juntarCidade('Cidade do Vaticano', 'VA', t.name); }
   });
-  (db.visited || []).forEach(v => juntar((v.cc || countryCode(v.country) || '').toUpperCase(), v.country));
+  (db.visited || []).forEach(v => {
+    const cc = (v.cc || countryCode(v.country) || '').toUpperCase();
+    juntar(cc, v.country, 'Onde já estive' + (v.when ? ` (${v.when})` : ''));
+    juntarCidade(v.name, cc, 'Onde já estive' + (v.when ? ` (${v.when})` : ''));
+  });
   const nPaises = paises.size;
-  const visitedCities = new Set(done.flatMap(t => t.cities));
+  const [lista, setLista] = useState<null | 'paises' | 'cidades'>(null);
 
   const marks: CalMark[] = [];
   trips.forEach((t, i) => { for (let d = t.start; d <= t.end; d = addDays(d, 1)) marks.push({ date: d, color: TRIP_COLORS[i % TRIP_COLORS.length] + '26', label: t.name, onClick: () => nav(`/viagem/${t.id}/roteiro?dia=${d}`) }); });
@@ -210,8 +223,8 @@ export default function Home() {
         <div className="dash-side">
           <div className="stats o-stats">
             <Link to="/viagens" className="card stat"><span>Viagens</span><b>{trips.length}</b><small>{trips.filter(t => !isDone(t)).length} em planejamento</small></Link>
-            <Link to="/mapa" className="card stat" title={[...paises.values()].sort().join(', ')}><span>Países visitados</span><b>{nPaises}</b><small>{[...paises.keys()].map(k => flagCC(k) || '🏳️').join(' ')}</small></Link>
-            <div className="card stat"><span>Cidades visitadas</span><b>{visitedCities.size}</b><small>em {done.length} {done.length === 1 ? 'viagem' : 'viagens'}</small></div>
+            <button type="button" className="card stat stat-btn" onClick={() => setLista('paises')} title="Ver quais são"><span>Países visitados</span><b>{nPaises}</b><small>{[...paises.keys()].map(k => flagCC(k) || '🏳️').join(' ')}</small></button>
+            <button type="button" className="card stat stat-btn" onClick={() => setLista('cidades')} title="Ver quais são"><span>Cidades visitadas</span><b>{cidades.size}</b><small>em {done.length} {done.length === 1 ? 'viagem' : 'viagens'}{(db.visited || []).length ? ' + Onde já estive' : ''}</small></button>
             <Link to="/lugares" className="card stat"><span>Lugares salvos</span><b>{db.places.length}</b><small>{db.places.length ? 'ver no mapa' : 'importar do Google'}</small></Link>
           </div>
           {focus && <div className="o-now"><NowCard t={focus} /></div>}
@@ -230,6 +243,24 @@ export default function Home() {
         </section>
         </div>
       </div>
+
+      {lista && (
+        <div className="modal-wrap" onClick={() => setLista(null)}>
+          <div className="modal card" onClick={e => e.stopPropagation()} role="dialog" aria-label={lista === 'paises' ? 'Países visitados' : 'Cidades visitadas'}>
+            <div className="row"><h2>{lista === 'paises' ? `${nPaises} ${nPaises === 1 ? 'país visitado' : 'países visitados'}` : `${cidades.size} ${cidades.size === 1 ? 'cidade visitada' : 'cidades visitadas'}`}</h2><span className="sp" /><button type="button" className="btn btn-sm" onClick={() => setLista(null)}>Fechar</button></div>
+            <ul className="visit-lista">
+              {lista === 'paises'
+                ? [...paises.entries()].sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([k, e]) => (
+                    <li key={k}><span className="vl-flag">{flagCC(k) || '🏳️'}</span><span><b>{e.nome}</b><small className="muted">{[...e.de].join(' · ')}</small></span></li>
+                  ))
+                : [...cidades.values()].sort((a, b) => a.nome.localeCompare(b.nome)).map(e => (
+                    <li key={e.nome}><span className="vl-flag">{flagCC(e.cc) || '📍'}</span><span><b>{e.nome}</b><small className="muted">{[...e.de].join(' · ')}</small></span></li>
+                  ))}
+            </ul>
+            <Link to="/mapa" className="btn btn-sm" style={{ alignSelf: 'start' }} onClick={() => setLista(null)}>Ver no mapa / adicionar lugar onde já estive</Link>
+          </div>
+        </div>
+      )}
 
       {focus && <Ideas t={focus} />}
 

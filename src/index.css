@@ -1220,3 +1220,11 @@ body { background: var(--bg); }
 /* lugar sem foto do Google: quadradinho neutro em vez do degradê; cartão de comer sem faixa de foto */
 .rp-thumb:not(:has(img)) { background: var(--soft) !important; }
 .rp-fc-ph:not(:has(img)) { display: none; }
+
+/* Lista de países / cidades visitados (Início) */
+.stat-btn { text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.visit-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.visit-lista li { display: flex; gap: 12px; align-items: center; padding: 10px 2px; border-top: 1px solid var(--line); }
+.visit-lista li:first-child { border-top: 0; }
+.visit-lista .vl-flag { font-size: 24px; width: 32px; text-align: center; }
+.visit-lista li > span:last-child { display: flex; flex-direction: column; }
