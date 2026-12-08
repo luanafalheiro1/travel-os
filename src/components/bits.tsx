@@ -11,7 +11,7 @@ import type { Trip } from '../types';
 const GRADS = [['#4F46E5', '#0EA5E9'], ['#7C3AED', '#EC4899'], ['#0F766E', '#22C55E'], ['#B45309', '#F59E0B'], ['#1E3A8A', '#6366F1']];
 function grad(s: string) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; const g = GRADS[h % GRADS.length]; return `linear-gradient(135deg, ${g[0]}, ${g[1]})`; }
 
-export function GPhoto({ q, className, children, width = 1200, alt = '' }: { q?: string | null; className?: string; children?: React.ReactNode; width?: number; alt?: string }) {
+export function GPhoto({ q, className, children, width = 1200, alt = '', eager }: { q?: string | null; className?: string; children?: React.ReactNode; width?: number; alt?: string; eager?: boolean }) {
   const { status } = useMaps();
   const [src, setSrc] = useState<string | null>(q ? cachedPhoto(q) : null);
   const [failed, setFailed] = useState(false);
@@ -28,7 +28,7 @@ export function GPhoto({ q, className, children, width = 1200, alt = '' }: { q?:
   }, [q, status, width]);
   return (
     <div className={cls('gphoto', className)} style={{ background: grad(q || 'x') }}>
-      {src && !failed && <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />}
+      {src && !failed && <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} onError={() => setFailed(true)} />}
       {children}
     </div>
   );

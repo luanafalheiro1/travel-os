@@ -5,6 +5,7 @@ import { useDB } from '../../lib/store';
 import { norm } from '../../lib/util';
 import type { Day, Item, Leg, Stay, Trip } from '../../types';
 import { ART, look, sameCity, Wordmark } from './pdfArt';
+import { GPhoto } from '../../components/bits';
 
 /* PDF do roteiro no estilo do caderno da viagem: a viagem inteira ou só um lugar.
    Nunca entram números de reserva, valores pagos, caução, documentos ou finanças. */
@@ -41,6 +42,7 @@ export default function TripPdf() {
   const [o, setO] = useState(DEF);
   const secs = useMemo(() => (t ? sections(t) : []), [t]);
   const [pick, setPick] = useState<string>('all');
+  const [ph, setPh] = useState<PhotoMode>('none');
   if (!t) return <p className="muted">Viagem não encontrada.</p>;
   const shown = pick === 'all' ? secs : secs.filter(s => s.city + s.start === pick);
   const label = pick === 'all' ? 'a viagem inteira' : shown[0]?.city;
@@ -56,6 +58,9 @@ export default function TripPdf() {
             {secs.map(s => <button key={s.city + s.start} className={'chip-btn' + (pick === s.city + s.start ? ' on' : '')} onClick={() => setPick(s.city + s.start)}>{s.city} <small className="muted">{dm(s.start)}{s.end !== s.start ? '–' + dm(s.end) : ''}</small></button>)}
           </div>
         </div>
+        <div className="rp-pick"><b className="small">Fotos dos lugares</b><div className="row wrap" style={{ gap: 6 }}>
+          {([['none', 'Sem fotos'], ['thumbs', '1 · Foto pequena em cada lugar'], ['strip', '2 · Faixa de fotos no começo do dia'], ['hero', '3 · Uma foto grande por dia']] as [PhotoMode, string][]).map(([k, l]) =>
+            <button key={k} className={'chip-btn' + (ph === k ? ' on' : '')} onClick={() => setPh(k)}>{l}</button>)}</div></div>
         <div className="pdf-opts">{OPTS.map(([k, l]) => <label key={k} className="chip-btn"><input type="checkbox" checked={o[k]} onChange={e => setO({ ...o, [k]: e.target.checked })} />{l}</label>)}</div>
         <p className="muted small" style={{ margin: 0, flexBasis: '100%' }}>No iPhone: Salvar PDF, depois Compartilhar e Salvar em Arquivos ou mandar pelo WhatsApp. Números de reserva, valores pagos e documentos nunca entram.</p>
       </div>
@@ -63,7 +68,7 @@ export default function TripPdf() {
       <div className="rp">
         {pick === 'all' && <Cover t={t} secs={secs} />}
         {pick === 'all' && o.before && <Before t={t} />}
-        {shown.map(s => <CitySection key={s.city + s.start} t={t} s={s} o={o} />)}
+        {shown.map(s => <CitySection key={s.city + s.start} t={t} s={s} o={o} ph={ph} />)}
       </div>
     </div>
   );
@@ -108,7 +113,7 @@ function LegRow({ l }: { l: Leg }) {
   return <div className="rp-leg"><i>{l.mode}</i><span><b>{l.from} → {l.to}</b> · {dm(l.date)}{l.dep ? ` · ${l.dep}${l.arr ? ' → ' + l.arr : ''}` : ''}</span></div>;
 }
 
-function CitySection({ t, s, o }: { t: Trip; s: Section; o: Record<Opt, boolean> }) {
+function CitySection({ t, s, o, ph }: { t: Trip; s: Section; o: Record<Opt, boolean>; ph: PhotoMode }) {
   const L = look(s.city);
   const stays: Stay[] = o.stays ? t.stays.filter(x => (x.checkin <= s.end && x.checkout > s.start) && (sameCity(s.city, x.city) || x.checkin >= s.start)) : [];
   const legs = t.legs.filter(l => l.date >= s.start && l.date <= addDay(s.end, 1) && (mentions(l.from, s.city) || mentions(l.to, s.city)))
@@ -132,7 +137,7 @@ function CitySection({ t, s, o }: { t: Trip; s: Section; o: Record<Opt, boolean>
         {legs.length > 0 && <div className="rp-card"><h3><ART.boat size={22} />Como chegar e sair</h3><div className="rp-legs">{legs.map(l => <LegRow key={l.id} l={l} />)}</div></div>}
       </div>}
 
-      {s.days.map((d, i) => <DayBlock key={d.date} d={d} n={i + 1} o={o} />)}
+      {s.days.map((d, i) => <DayBlock key={d.date} d={d} n={i + 1} o={o} ph={ph} />)}
 
       {(eats.length > 0 || tips.length > 0) && <div className="rp-row rp-end">
         {eats.length > 0 && <div className="rp-card"><h3><EatIc size={20} />Onde comer em {s.city}</h3>
@@ -143,30 +148,58 @@ function CitySection({ t, s, o }: { t: Trip; s: Section; o: Record<Opt, boolean>
   );
 }
 
-function costChip(c?: string) {
-  if (!c) return null;
-  const free = /gr[aá]tis|gratuit|free/i.test(c);
-  return <span className={'rp-chip ' + (free ? 'free' : 'paid')}>{free ? 'Gratuito' : c}</span>;
+type PhotoMode = 'none' | 'thumbs' | 'strip' | 'hero';
+const PERIODS = ['Manhã', 'Tarde', 'Noite'] as const;
+const period = (hm: string) => { const h = +hm.slice(0, 2); return h < 12 ? 0 : h < 18 ? 1 : 2; };
+/** Manhã, tarde e noite: pelo horário do lugar. Sem horário, segue o lugar anterior;
+    num dia sem nenhum horário, os lugares são divididos pela ordem em três partes. */
+function byPeriod(items: Item[]): Item[][] {
+  const out: Item[][] = [[], [], []];
+  if (!items.some(i => i.time)) { const k = Math.ceil(items.length / 3); items.forEach((it, n) => out[Math.min(2, Math.floor(n / k))].push(it)); return out; }
+  let cur = 0;
+  items.forEach(i => { if (i.time) cur = period(i.time); out[cur].push(i); });
+  return out;
 }
+const priceOf = (i: Item) => {
+  if (i.cost) return /gr[aá]tis|gratuit|free/i.test(i.cost) ? 'Gratuito' : i.cost;
+  const m = (i.note || '').match(/^(Gratuito|€\s?[\d,]+)/i); return m ? (/gratuit/i.test(m[1]) ? 'Gratuito' : m[1]) : '';
+};
+const stripPrice = (note?: string) => (note || '').replace(/^(Gratuito|€\s?[\d,]+)[.:]?\s*/i, '');
+const qOf = (i: Item, city: string) => i.q === null ? null : (i.q || `${i.name}, ${city}`);
 
-function DayBlock({ d, n, o }: { d: Day; n: number; o: Record<Opt, boolean> }) {
-  // comida sem horário vai para o quadro "onde comer" do dia; o resto vira a linha do tempo
+function DayBlock({ d, n, o, ph }: { d: Day; n: number; o: Record<Opt, boolean>; ph: PhotoMode }) {
+  // comida sem horário vai para os cartõezinhos de "onde comer"; o resto vai para manhã, tarde e noite
   const food = d.items.filter(i => i.category === 'comida' && !i.time);
   const line = d.items.filter(i => !food.includes(i));
-  const row = (i: Item, k: number) => (
-    <li key={i.id} data-n={k + 1}>
-      {o.times && i.time && <span className="rp-time">{i.time}</span>}<b>{i.name}</b>{o.prices && costChip(i.cost)}
-      {o.notes && i.note && <p>{i.note}</p>}
-    </li>
-  );
+  const parts = byPeriod(line);
+  const withPh = line.filter(i => qOf(i, d.city));
+  const place = (i: Item) => {
+    const pr = o.prices ? priceOf(i) : ''; const note = o.notes ? (o.prices ? stripPrice(i.note) : i.note) : '';
+    return (
+      <div key={i.id} className={'rp-it' + (ph === 'thumbs' ? ' ph' : '')}>
+        {ph === 'thumbs' && <GPhoto q={qOf(i, d.city)} className="rp-thumb" width={240} eager />}
+        <div><b>{o.times && i.time && <span className="rp-time">{i.time}</span>}{i.name}</b>{pr && <span className="rp-price">{pr}</span>}{note && <p>{note}</p>}</div>
+      </div>
+    );
+  };
   return (
     <div className="rp-day">
-      <div className="rp-dayh"><div className="rp-badge">{dm(d.date)}<small>{wd(d.date)}</small></div>
-        <div><h2>{n}º dia{d.title ? ` · ${d.title}` : ''}</h2>{o.notes && d.note && <p>{d.note}</p>}</div></div>
-      <div className={'rp-daygrid' + (food.length ? '' : ' solo')}>
-        {line.length > 0 && <div className="rp-card"><ol className={'rp-tl' + (line.length > 7 && !food.length ? ' two' : '')}>{line.map(row)}</ol></div>}
-        {food.length > 0 && <div className="rp-card rp-food"><h3><ART.gelato size={16} />Onde comer</h3><ul className="rp-list">{food.map(i => <li key={i.id}><b>{i.name}</b>{o.notes && i.note ? <small><br />{i.note}</small> : null}</li>)}</ul></div>}
+      <div className="rp-dayh2">
+        <span className="rp-dd">{dm(d.date)}</span>
+        <h2>{wd(d.date)} · {d.title || `${n}º dia`}</h2>
+        <span className="rp-dn">{n}º dia</span>
       </div>
+      {o.notes && d.note && <p className="rp-dnote">{d.note}</p>}
+      {ph === 'strip' && withPh.length > 0 && <div className="rp-strip">{withPh.slice(0, 4).map(i => <figure key={i.id}><GPhoto q={qOf(i, d.city)} width={500} eager /><figcaption>{i.name}</figcaption></figure>)}</div>}
+      {ph === 'hero' && withPh.length > 0 && <figure className="rp-hero"><GPhoto q={qOf(withPh[0], d.city)} width={1200} eager /><figcaption>{withPh[0].name}</figcaption></figure>}
+      <table className="rp-agenda"><tbody>
+        {parts.map((items, k) => items.length > 0 && <tr key={k}><th>{PERIODS[k]}</th><td><div className="rp-its">{items.map(place)}</div></td></tr>)}
+        {food.length > 0 && <tr><th>Comer</th><td><div className="rp-food-cards">{food.map(i => (
+          <div key={i.id} className="rp-fc">
+            {ph !== 'none' && <GPhoto q={qOf(i, d.city)} className="rp-fc-ph" width={400} eager />}
+            <div className="rp-fc-b"><b>{ph === 'none' && <ART.fork size={13} />}{i.name}</b>{o.notes && i.note && <p>{i.note}</p>}</div>
+          </div>))}</div></td></tr>}
+      </tbody></table>
     </div>
   );
 }

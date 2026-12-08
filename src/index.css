@@ -1188,3 +1188,30 @@ body { background: var(--bg); }
   .page:has(.rp) { padding: 0 !important; }
 }
 @media print { .rp-sheet.rp-small { break-before: auto; margin-top: 8mm; } .rp-small + .rp-sheet { break-before: page; } }
+/* dias no formato agenda (manhã, tarde, noite) */
+.rp-dayh2 { display: flex; align-items: baseline; gap: 10px; margin: 14px 0 2px; break-after: avoid; }
+.rp-dd { font-family: var(--head); font-weight: 800; font-size: 26px; color: var(--acc); line-height: 1; }
+.rp-dayh2 h2 { font-family: var(--head); font-weight: 800; font-size: 17px; margin: 0; flex: 1; }
+.rp-dayh2 h2::first-letter { text-transform: uppercase; }
+.rp-dn { color: #7A7280; font-size: 12px; }
+.rp-dnote { margin: 2px 0 6px; color: #6d6473; font-size: 12.3px; }
+.rp-agenda { width: 100%; border-collapse: collapse; }
+.rp-agenda th { width: 64px; text-align: left; vertical-align: top; padding: 8px 10px 6px 0; border-top: 1.5px solid #2B2A33; font-family: var(--head); font-weight: 800; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--acc); }
+.rp-agenda td { border-top: 1.5px solid #2B2A33; padding: 7px 0 4px; }
+.rp-its { columns: 2; column-gap: 22px; }
+.rp-it { break-inside: avoid; padding: 0 0 8px; font-size: 12.6px; }
+.rp-it.ph { display: grid; grid-template-columns: 46px 1fr; gap: 8px; align-items: start; }
+.rp-thumb { width: 46px; height: 46px; border-radius: 8px; overflow: hidden; }
+.rp-thumb img, .rp-fc-ph img, .rp-strip img, .rp-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rp-it p { margin: 1px 0 0; color: #4A4654; font-size: 11.8px; line-height: 1.4; }
+.rp-price { color: #A8651B; font-weight: 700; font-size: 11px; margin-left: 6px; white-space: nowrap; }
+.rp-food-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.rp-fc { border: 1px solid #EADFD3; border-radius: 10px; overflow: hidden; background: var(--soft); break-inside: avoid; }
+.rp-fc-ph { height: 64px; }
+.rp-fc-b { padding: 6px 9px 7px; font-size: 12px; } .rp-fc-b b { display: flex; gap: 5px; align-items: center; } .rp-fc-b p { margin: 2px 0 0; color: #4A4654; font-size: 11.3px; }
+.rp-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0 8px; }
+.rp-strip figure, .rp-hero { margin: 0; } .rp-strip .gphoto { height: 74px; border-radius: 10px; overflow: hidden; }
+.rp-strip figcaption, .rp-hero figcaption { font-size: 10.5px; color: #7A7280; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-hero { margin: 6px 0 8px; } .rp-hero .gphoto { height: 120px; border-radius: 12px; overflow: hidden; }
+@media (max-width: 640px) { .rp-its { columns: 1; } .rp-food-cards { grid-template-columns: 1fr 1fr; } .rp-strip { grid-template-columns: 1fr 1fr; } }
+@media print { .rp-its { columns: 2; } .rp-food-cards { grid-template-columns: repeat(3, 1fr); } .rp-strip { grid-template-columns: repeat(4, 1fr); } }

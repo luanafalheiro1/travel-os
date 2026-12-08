@@ -30,6 +30,7 @@ export const ART: Record<string, (p: { size?: number }) => ReactElement> = {
   ball: S(40, 40, '<circle cx="20" cy="20" r="16" fill="#FFFDF9" stroke="#2B2A33" stroke-width="2"/><path d="M20 12 l7 5 -3 8 h-8 l-3 -8z" fill="#2B2A33"/>'),
   castle: S(60, 50, '<path d="M6 48 V18 h6 v-6 h6 v6 h6 v-10 h12 v10 h6 v-6 h6 v6 h6 v30z" fill="#9C8F86"/><rect x="25" y="32" width="10" height="16" rx="5" fill="#5B514B"/>'),
   heart: S(40, 36, '<path d="M20 34 C4 22 2 14 6 8 C10 2 18 4 20 10 C22 4 30 2 34 8 C38 14 36 22 20 34z" fill="#F7B6C8" stroke="#C2577A" stroke-width="2"/>'),
+  fork: S(30, 40, '<path d="M8 2 v12 q0 5 4 6 v18 M4 2 v10 M12 2 v10 M22 2 q-6 8 -2 18 h2 v18" stroke="#9E3F60" stroke-width="2.6" fill="none" stroke-linecap="round"/>'),
   plane: S(60, 40, '<path d="M4 22 L56 14 Q60 14 58 18 L10 30z" fill="#8FC7D9"/><path d="M26 18 L18 4 H24 L38 16z M22 26 L16 36 H22 L32 24z" fill="#5E9FC4"/>'),
 };
 
