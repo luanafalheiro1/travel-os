@@ -162,7 +162,7 @@ const priceOf = (i: Item) => {
   if (i.cost) return /gr[aá]tis|gratuit|free/i.test(i.cost) ? 'Gratuito' : i.cost;
   const m = (i.note || '').match(/^(Gratuito|€\s?[\d,]+)/i); return m ? (/gratuit/i.test(m[1]) ? 'Gratuito' : m[1]) : '';
 };
-const stripPrice = (note?: string) => (note || '').replace(/^(Gratuito|€\s?[\d,]+)[.:]?\s*/i, '');
+const stripPrice = (note?: string) => (note || '').replace(/^(Gratuito|€\s?[\d,]+)[.,:;]?\s*/i, '').replace(/^./, c => c.toUpperCase());
 const qOf = (i: Item, city: string) => i.q === null ? null : (i.q || `${i.name}, ${city}`);
 
 function DayBlock({ d, n, o, ph }: { d: Day; n: number; o: Record<Opt, boolean>; ph: PhotoMode }) {
@@ -180,24 +180,29 @@ function DayBlock({ d, n, o, ph }: { d: Day; n: number; o: Record<Opt, boolean>;
       </div>
     );
   };
+  const rows = [
+    ...parts.map((items, k) => items.length > 0 && <tr key={k}><th>{PERIODS[k]}</th><td><div className="rp-its">{items.map(place)}</div></td></tr>).filter(Boolean),
+    ...(food.length > 0 ? [<tr key="f"><th>Comer</th><td><div className="rp-food-cards">{food.map(i => (
+      <div key={i.id} className="rp-fc">
+        {ph !== 'none' && <GPhoto q={qOf(i, d.city)} className="rp-fc-ph" width={400} eager />}
+        <div className="rp-fc-b"><b>{ph === 'none' && <ART.fork size={13} />}{i.name}</b>{o.notes && i.note && <p>{i.note}</p>}</div>
+      </div>))}</div></td></tr>] : []),
+  ];
   return (
     <div className="rp-day">
-      <div className="rp-dayh2">
-        <span className="rp-dd">{dm(d.date)}</span>
-        <h2>{wd(d.date)} · {d.title || `${n}º dia`}</h2>
-        <span className="rp-dn">{n}º dia</span>
+      {/* cabeçalho do dia + primeira parte ficam sempre juntos na mesma página */}
+      <div className="rp-daystart">
+        <div className="rp-dayh2">
+          <span className="rp-dd">{dm(d.date)}</span>
+          <h2>{wd(d.date)} · {d.title || `${n}º dia`}</h2>
+          <span className="rp-dn">{n}º dia</span>
+        </div>
+        {o.notes && d.note && <p className="rp-dnote">{d.note}</p>}
+        {ph === 'strip' && withPh.length > 0 && <div className="rp-strip">{withPh.slice(0, 4).map(i => <figure key={i.id}><GPhoto q={qOf(i, d.city)} width={500} eager /><figcaption>{i.name}</figcaption></figure>)}</div>}
+        {ph === 'hero' && withPh.length > 0 && <figure className="rp-hero"><GPhoto q={qOf(withPh[0], d.city)} width={1200} eager /><figcaption>{withPh[0].name}</figcaption></figure>}
+        {rows.length > 0 && <table className="rp-agenda"><tbody>{rows[0]}</tbody></table>}
       </div>
-      {o.notes && d.note && <p className="rp-dnote">{d.note}</p>}
-      {ph === 'strip' && withPh.length > 0 && <div className="rp-strip">{withPh.slice(0, 4).map(i => <figure key={i.id}><GPhoto q={qOf(i, d.city)} width={500} eager /><figcaption>{i.name}</figcaption></figure>)}</div>}
-      {ph === 'hero' && withPh.length > 0 && <figure className="rp-hero"><GPhoto q={qOf(withPh[0], d.city)} width={1200} eager /><figcaption>{withPh[0].name}</figcaption></figure>}
-      <table className="rp-agenda"><tbody>
-        {parts.map((items, k) => items.length > 0 && <tr key={k}><th>{PERIODS[k]}</th><td><div className="rp-its">{items.map(place)}</div></td></tr>)}
-        {food.length > 0 && <tr><th>Comer</th><td><div className="rp-food-cards">{food.map(i => (
-          <div key={i.id} className="rp-fc">
-            {ph !== 'none' && <GPhoto q={qOf(i, d.city)} className="rp-fc-ph" width={400} eager />}
-            <div className="rp-fc-b"><b>{ph === 'none' && <ART.fork size={13} />}{i.name}</b>{o.notes && i.note && <p>{i.note}</p>}</div>
-          </div>))}</div></td></tr>}
-      </tbody></table>
+      {rows.length > 1 && <table className="rp-agenda"><tbody>{rows.slice(1)}</tbody></table>}
     </div>
   );
 }

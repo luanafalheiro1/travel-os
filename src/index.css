@@ -1215,3 +1215,8 @@ body { background: var(--bg); }
 .rp-hero { margin: 6px 0 8px; } .rp-hero .gphoto { height: 120px; border-radius: 12px; overflow: hidden; }
 @media (max-width: 640px) { .rp-its { columns: 1; } .rp-food-cards { grid-template-columns: 1fr 1fr; } .rp-strip { grid-template-columns: 1fr 1fr; } }
 @media print { .rp-its { columns: 2; } .rp-food-cards { grid-template-columns: repeat(3, 1fr); } .rp-strip { grid-template-columns: repeat(4, 1fr); } }
+.rp-daystart { break-inside: avoid; }
+.rp-daystart + .rp-agenda { margin-top: 0; }
+/* lugar sem foto do Google: quadradinho neutro em vez do degradê; cartão de comer sem faixa de foto */
+.rp-thumb:not(:has(img)) { background: var(--soft) !important; }
+.rp-fc-ph:not(:has(img)) { display: none; }
