@@ -92,8 +92,9 @@ function Before({ t }: { t: Trip }) {
     <section className="rp-sheet">
       <h2 className="rp-h2">Antes de ir</h2>
       <div className="rp-cols">
-        {t.checklist.filter(g => g.items.length).map(g => (
-          <div key={g.id} className="rp-card"><h3>{g.title}</h3><ul className="rp-check">{g.items.map(i => <li key={i.id} className={i.done ? 'done' : ''}>{i.text}</li>)}</ul></div>
+        {/* só o que ainda falta fazer: o que já foi marcado não entra */}
+        {t.checklist.map(g => ({ ...g, items: g.items.filter(i => !i.done) })).filter(g => g.items.length).map(g => (
+          <div key={g.id} className="rp-card"><h3>{g.title}</h3><ul className="rp-check">{g.items.map(i => <li key={i.id}>{i.text}</li>)}</ul></div>
         ))}
         {t.apps?.length > 0 && <div className="rp-card"><h3>Aplicativos</h3><ul className="rp-list">{t.apps.map(([a, b]) => <li key={a}><b>{a}</b>{b ? ` · ${b}` : ''}</li>)}</ul></div>}
       </div>
@@ -119,7 +120,7 @@ function CitySection({ t, s, o }: { t: Trip; s: Section; o: Record<Opt, boolean>
   const n = nights(s.start, addDay(s.end, 1));
   const EatIc = ART[L.eat] || ART.gelato;
   return (
-    <section className={'rp-sheet rp-city' + (s.days.reduce((a, d) => a + d.items.length, 0) <= 3 ? ' rp-small' : '')} style={{ ['--acc' as string]: L.accent, ['--soft' as string]: L.soft }}>
+    <section className={'rp-sheet rp-city' + (s.days.length === 1 && s.days[0].items.length <= 6 ? ' rp-small' : '')} style={{ ['--acc' as string]: L.accent, ['--soft' as string]: L.soft }}>
       <Wordmark city={s.city} />
       <p className="rp-sub">{dm(s.start)}{s.end !== s.start ? ` a ${dm(s.end)}` : ''} · {s.days.length} {s.days.length === 1 ? 'dia' : 'dias'}{n > 0 && stays.length ? ` · ${n} ${n === 1 ? 'noite' : 'noites'}` : ''}</p>
 
