@@ -80,7 +80,12 @@ const FLAGS: Record<string, string> = {
   'Brasil': 'BR', 'Espanha': 'ES', 'Reino Unido': 'GB', 'França': 'FR', 'Itália': 'IT', 'Países Baixos': 'NL', 'Bélgica': 'BE', 'Suíça': 'CH',
   'Portugal': 'PT', 'Alemanha': 'DE', 'Áustria': 'AT', 'Tchéquia': 'CZ', 'Hungria': 'HU', 'Croácia': 'HR', 'Grécia': 'GR', 'Albânia': 'AL', 'Montenegro': 'ME',
   'Irlanda': 'IE', 'Argentina': 'AR', 'Chile': 'CL', 'Uruguai': 'UY', 'Peru': 'PE', 'Estados Unidos': 'US', 'Japão': 'JP', 'Turquia': 'TR',
+  'Vaticano': 'VA', 'Mônaco': 'MC', 'San Marino': 'SM',
 };
+/** Código do país (ex.: IT) pelo nome em português, ou '' se não conhecido. */
+export function countryCode(country: string): string { return FLAGS[country] || ''; }
+/** Bandeira pelo código de 2 letras. */
+export function flagCC(cc: string): string { return /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map(c => 0x1f1e6 + c.charCodeAt(0) - 65)) : ''; }
 export function flag(country: string): string {
   const cc = FLAGS[country];
   if (!cc) return '';

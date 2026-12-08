@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, BedDouble, CheckCircle2, ChevronRight, CircleDashed, Compass, Loader2, MapPin, Plane, Sparkles, Ticket } from 'lucide-react';
 import { useDB } from '../lib/store';
 import { EXPLORE_TYPES, searchNearby, useMaps, type FoundPlace } from '../lib/gmaps';
-import { cityInfo, flag } from '../data/cities';
+import { cityInfo, flag, countryCode, flagCC } from '../data/cities';
 import { MonthCalendar, type CalMark, longDate } from '../components/bits';
 import { CityTile, CoverButton, CoverImg, CoverPicker, LiveCountdown, departure } from '../components/trip-ui';
 import { updateTrip } from '../lib/store';
@@ -168,6 +168,16 @@ export default function Home() {
   const countries = new Map<string, Trip[]>();
   trips.forEach(t => tripCountries(t).forEach(c => countries.set(c, [...(countries.get(c) || []), t])));
   const visitedCountries = new Set(done.flatMap(tripCountries));
+  // Contagem de países visitados: viagens concluídas + "Onde já estive" + o Vaticano
+  // (que aparece dentro de Roma no roteiro, mas conta como país). Junta pelo código do país.
+  const paises = new Map<string, string>(); // código → nome
+  const juntar = (cc: string, nome: string) => { const k = (cc || nome).toUpperCase(); if (k && !paises.has(k)) paises.set(k, nome); };
+  done.forEach(t => {
+    tripCountries(t).forEach(c => juntar(countryCode(c), c));
+    if (t.days.some(d => d.items.some(i => /vatic/i.test(i.name)))) juntar('VA', 'Vaticano');
+  });
+  (db.visited || []).forEach(v => juntar((v.cc || countryCode(v.country) || '').toUpperCase(), v.country));
+  const nPaises = paises.size;
   const visitedCities = new Set(done.flatMap(t => t.cities));
 
   const marks: CalMark[] = [];
@@ -200,7 +210,7 @@ export default function Home() {
         <div className="dash-side">
           <div className="stats o-stats">
             <Link to="/viagens" className="card stat"><span>Viagens</span><b>{trips.length}</b><small>{trips.filter(t => !isDone(t)).length} em planejamento</small></Link>
-            <div className="card stat"><span>Países visitados</span><b>{visitedCountries.size}</b><small>{[...visitedCountries].map(flag).join(' ')}</small></div>
+            <Link to="/mapa" className="card stat" title={[...paises.values()].sort().join(', ')}><span>Países visitados</span><b>{nPaises}</b><small>{[...paises.keys()].map(k => flagCC(k) || '🏳️').join(' ')}</small></Link>
             <div className="card stat"><span>Cidades visitadas</span><b>{visitedCities.size}</b><small>em {done.length} {done.length === 1 ? 'viagem' : 'viagens'}</small></div>
             <Link to="/lugares" className="card stat"><span>Lugares salvos</span><b>{db.places.length}</b><small>{db.places.length ? 'ver no mapa' : 'importar do Google'}</small></Link>
           </div>
