@@ -74,7 +74,7 @@ function Cover({ t, secs }: { t: Trip; secs: Section[] }) {
   return (
     <section className="rp-sheet rp-cover">
       <div className="rp-cover-art">{['plane', 'heart', 'sun'].map(k => { const A = ART[k]; return <A key={k} size={46} />; })}</div>
-      <p className="rp-eyebrow">Pelu Mundo · roteiro</p>
+      <p className="rp-eyebrow">Roteiro de viagem</p>
       <h1 className="rp-cover-t">{t.name}</h1>
       <p className="rp-cover-d">{+t.start.slice(8)} de {MO[+t.start.slice(5, 7) - 1]} a {+t.end.slice(8)} de {MO[+t.end.slice(5, 7) - 1]} de {y} · {nights(t.start, t.end)} noites</p>
       <div className="rp-route">
