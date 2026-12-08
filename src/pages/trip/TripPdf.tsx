@@ -42,7 +42,8 @@ export default function TripPdf() {
   const [o, setO] = useState(DEF);
   const secs = useMemo(() => (t ? sections(t) : []), [t]);
   const [pick, setPick] = useState<string>('all');
-  const [ph, setPh] = useState<PhotoMode>('none');
+  const [photos, setPhotos] = useState(true);
+  const ph: PhotoMode = photos ? 'thumbs' : 'none';
   if (!t) return <p className="muted">Viagem não encontrada.</p>;
   const shown = pick === 'all' ? secs : secs.filter(s => s.city + s.start === pick);
   const label = pick === 'all' ? 'a viagem inteira' : shown[0]?.city;
@@ -58,10 +59,7 @@ export default function TripPdf() {
             {secs.map(s => <button key={s.city + s.start} className={'chip-btn' + (pick === s.city + s.start ? ' on' : '')} onClick={() => setPick(s.city + s.start)}>{s.city} <small className="muted">{dm(s.start)}{s.end !== s.start ? '–' + dm(s.end) : ''}</small></button>)}
           </div>
         </div>
-        <div className="rp-pick"><b className="small">Fotos dos lugares</b><div className="row wrap" style={{ gap: 6 }}>
-          {([['none', 'Sem fotos'], ['thumbs', '1 · Foto pequena em cada lugar'], ['strip', '2 · Faixa de fotos no começo do dia'], ['hero', '3 · Uma foto grande por dia']] as [PhotoMode, string][]).map(([k, l]) =>
-            <button key={k} className={'chip-btn' + (ph === k ? ' on' : '')} onClick={() => setPh(k)}>{l}</button>)}</div></div>
-        <div className="pdf-opts">{OPTS.map(([k, l]) => <label key={k} className="chip-btn"><input type="checkbox" checked={o[k]} onChange={e => setO({ ...o, [k]: e.target.checked })} />{l}</label>)}</div>
+        <div className="pdf-opts"><label className="chip-btn"><input type="checkbox" checked={photos} onChange={e => setPhotos(e.target.checked)} />Fotos dos lugares</label>{OPTS.map(([k, l]) => <label key={k} className="chip-btn"><input type="checkbox" checked={o[k]} onChange={e => setO({ ...o, [k]: e.target.checked })} />{l}</label>)}</div>
         <p className="muted small" style={{ margin: 0, flexBasis: '100%' }}>No iPhone: Salvar PDF, depois Compartilhar e Salvar em Arquivos ou mandar pelo WhatsApp. Números de reserva, valores pagos e documentos nunca entram.</p>
       </div>
 
