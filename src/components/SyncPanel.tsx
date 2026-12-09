@@ -4,7 +4,6 @@ import { useMe } from '../lib/me';
 import { useDB } from '../lib/store';
 import { invite, isIOS, isStandalone, justLoggedIn, loginError, signInGoogle, signInPassword, members, signOut, syncConfigured, syncNow, useSync } from '../lib/sync';
 import { PasswordSetup } from './AuthGate';
-import { peopleOf } from '../data/seed';
 
 /** Ajustes > Sincronização: entrar com código por e-mail, convidar o Pedro e ver o estado. */
 export default function SyncPanel() {
@@ -51,7 +50,7 @@ export default function SyncPanel() {
         <p className="small">Conectada como <b>{s.email}</b>.</p>
         <details className="handoff" open={ios && !pwa && justLoggedIn()}><summary className="small"><b>Senha para o app do iPhone</b></summary><PasswordSetup /></details>
         <div className="row wrap"><span className="small">Neste aparelho, quem usa é:</span>
-          <div className="seg">{peopleOf(db.settings).map(p => <button key={p} className={me === p ? 'on' : ''} onClick={() => setMe(p)}>{p}</button>)}</div></div>
+          <div className="seg">{(db.settings.people || ['Luana', 'Pedro']).map(p => <button key={p} className={me === p ? 'on' : ''} onClick={() => setMe(p)}>{p}</button>)}</div></div>
         <div className="stack-sm">
           <b>Quem participa</b>
           <ul className="plain-list">{list.map(m => <li key={m.email}>{m.email}{m.pending && <span className="muted small"> · convite pendente: é só entrar com esse e-mail</span>}</li>)}</ul>

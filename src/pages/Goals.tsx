@@ -8,7 +8,6 @@ import FxStamp from '../components/FxStamp';
 import { cls, today, uid } from '../lib/util';
 import type { Goal } from '../types';
 import { Empty } from '../components/bits';
-import { peopleOf } from '../data/seed';
 
 /* Metas: dinheiro guardado para a próxima viagem, em casal, com amigos ou com a família. */
 
@@ -198,7 +197,7 @@ function FxBox({ g }: { g: Goal }) {
 
 function GoalForm({ onClose, g }: { onClose: () => void; g?: Goal }) {
   const db = useDB();
-  const people = peopleOf(db.settings);
+  const people = db.settings.people || ['Luana', 'Pedro'];
   const fx = useFx();
   const nf = (v?: number) => v ? String(v).replace('.', ',') : '';
   const [f, setF] = useState({ title: g?.title || '', emoji: g?.emoji || '✈️', target: nf(g?.target), currency: (g?.currency || 'BRL') as Cur, deadline: g?.deadline || '', trip: g?.trip || '', who: (g?.who || people).join(', '), start: '', fxCur: (g?.fx?.cur || '') as FxCur | '', fxTarget: nf(g?.fx?.target) });

@@ -5,7 +5,6 @@ import { uid } from '../../lib/util';
 import type { Doc, Trip } from '../../types';
 import { Empty } from '../../components/bits';
 import { useToast } from '../../App';
-import { peopleOf } from '../../data/seed';
 
 const KINDS = ['Passaporte e identidade', 'Passagens', 'Hospedagem', 'Trens e transportes', 'Ingressos', 'Seguro viagem', 'ETA e vistos', 'Outros'];
 const size = (n: number) => n > 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
@@ -13,7 +12,7 @@ const size = (n: number) => n > 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + '
 export default function Documents({ t }: { t: Trip }) {
   const db = useDB();
   const toast = useToast();
-  const people = peopleOf(db.settings);
+  const people = db.settings.people || ['Luana', 'Pedro'];
   const docs = (db.docs || []).filter(d => d.trip === t.id);
   const fileRef = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState(KINDS[1]);

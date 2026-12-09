@@ -368,12 +368,7 @@ function patchV9(db: DB): DB {
   return { ...db, settings: old ? { ...db.settings, spaceName: 'Pelu Mundo' } : db.settings, patches: [...done, 'nome-pelu-mundo'] };
 }
 
-export function patchAll(db: DB): DB {
-  // as cargas de dados abaixo são só das Eurotrips; um espaço de outro casal nunca recebe nada disso
-  if (!db.trips.some(t => t.id === 'eurotrip-2026' || t.id === 'eurotrip-2027')) return fixSheetDupes(db);
-  // espaço de vocês: garante os nomes que antes vinham dos dados iniciais
-  if (!db.settings.people?.length || !db.settings.spaceName) db = { ...db, settings: { ...db.settings, people: db.settings.people?.length ? db.settings.people : ['Luana', 'Pedro'], spaceName: db.settings.spaceName || 'Pelu Mundo' } };
-  return fixSheetDupes(patchEats(patchV9(patchV8(patchV7(patchV6(patchV5(patchV4(patchV3(patch2027(db)))))))))); }
+export function patchAll(db: DB): DB { return fixSheetDupes(patchEats(patchV9(patchV8(patchV7(patchV6(patchV5(patchV4(patchV3(patch2027(db)))))))))); }
 
 /** Sempre ao abrir: junta itens da planilha que duplicaram gastos do app. */
 function fixSheetDupes(db: DB): DB { return { ...db, trips: db.trips.map(dedupeSheet).map(dedupePurchases) }; }

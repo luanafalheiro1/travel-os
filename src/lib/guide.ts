@@ -2,7 +2,6 @@ import { SUPABASE_KEY, SUPABASE_URL, spaceId, supa, APP_URL } from './sync';
 import { getDB, updateTrip } from './store';
 import { cityInfo } from '../data/cities';
 import type { Trip } from '../types';
-import { peopleOf } from '../data/seed';
 
 /* Guia público: uma cópia "limpa" do roteiro, sem números de reserva, preços,
    documentos, finanças nem diário. Fica numa tabela que qualquer pessoa com o link lê. */
@@ -24,7 +23,7 @@ export interface GuideData {
 
 export function buildGuide(t: Trip, o: GuideOpts): GuideData {
   const s = getDB().settings;
-  const people = peopleOf(s);
+  const people = s.people || ['Luana', 'Pedro'];
   const cityQ: Record<string, string> = {};
   [...new Set([...t.cities, ...t.days.map(d => d.city)])].filter(Boolean).forEach(c => { const q = cityInfo(c)?.q; if (q) cityQ[c] = q; });
   return {

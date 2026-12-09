@@ -6,13 +6,12 @@ import type { Note } from '../types';
 import { Empty } from '../components/bits';
 import Wishes from './Wishes';
 import { useMe, useMeLocked } from '../lib/me';
-import { peopleOf } from '../data/seed';
 
 const when = (ts: number) => new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 export default function Mural() {
   const db = useDB();
-  const people = peopleOf(db.settings);
+  const people = db.settings.people || ['Luana', 'Pedro'];
   const [me, setWho] = useMe();
   const locked = useMeLocked();
   const [msg, setMsg] = useState('');
@@ -27,7 +26,7 @@ export default function Mural() {
   return (
     <div className="stack-lg">
       <div className="row wrap">
-        <div><span className="eyebrow">{db.settings.spaceName || 'Nossas viagens'}</span><h1>Nosso diário</h1><p className="muted">Recados, anotações e a lista de desejos de vocês.</p></div>
+        <div><span className="eyebrow">{db.settings.spaceName || 'Pelu Mundo'}</span><h1>Nosso diário</h1><p className="muted">Recados, anotações e a lista de desejos de vocês.</p></div>
         <span className="sp" />
         {locked ? <span className="tag ok">Você é {me}</span> : (
         <div className="seg" role="group" aria-label="Quem está escrevendo">

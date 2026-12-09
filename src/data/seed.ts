@@ -102,18 +102,6 @@ function eurotrip2027(): Trip {
   };
 }
 
-/** App vazio para um casal novo: nenhuma viagem, sem nomes (o app pergunta na entrada). */
-export function blankSeed(): DB {
-  return {
-    version: 1, patches: [], trips: [], places: [], photos: [],
-    settings: { mapsKey: '', mapId: '', homeCity: 'Rio', homeTz: 'America/Sao_Paulo', theme: 'auto', spaceName: '' },
-    docs: [], board: [], notes: [],
-  };
-}
-
-/** Nomes de quem viaja (os dois do espaço); antes de configurar, nomes genéricos. */
-export const peopleOf = (s: DB['settings']): string[] => s.people?.length ? s.people : ['Pessoa 1', 'Pessoa 2'];
-
 export function seed(): DB {
   return {
     version: 1,
