@@ -46,7 +46,7 @@ export default function Memories() {
   return (
     <div className="stack-lg">
       <div className="row wrap">
-        <div><span className="eyebrow">{db.settings.spaceName || 'Pelu Mundo'}</span><h1>Memórias</h1><p className="muted">As fotos de todas as viagens. Toque no coração para marcar as favoritas: elas aparecem na retrospectiva.</p></div>
+        <div><span className="eyebrow">{db.settings.spaceName || 'Nossas viagens'}</span><h1>Memórias</h1><p className="muted">As fotos de todas as viagens. Toque no coração para marcar as favoritas: elas aparecem na retrospectiva.</p></div>
         <span className="sp" />
         <div className="row wrap">
           <label className="f">Guardar em<select value={target} onChange={e => setTarget(e.target.value)}>{trips.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>

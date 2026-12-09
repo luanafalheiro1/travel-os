@@ -1,5 +1,6 @@
 import { update, useDB, getDB } from './store';
 import { useSync, currentEmail } from './sync';
+import { peopleOf } from '../data/seed';
 
 /* Quem está usando este aparelho: vem da conta conectada (o vínculo e-mail → nome fica salvo nos
    dados do casal, nunca no código) e, sem conta, da escolha feita em "Nós dois". */
@@ -10,13 +11,13 @@ export function useMeLocked() { const sync = useSync(); const db = useDB(); retu
 /** Conta conectada que ainda não disse quem é. */
 export function useNeedsWho() { const sync = useSync(); const db = useDB(); return sync.status === 'ok' && !!sync.email && !byEmail(sync.email, db.settings.emails); }
 export function getMe(): string {
-  const s = getDB().settings; const people = s.people || ['Luana', 'Pedro'];
+  const s = getDB().settings; const people = peopleOf(s);
   const fromAcc = byEmail(currentEmail(), s.emails); if (fromAcc) return fromAcc;
   try { return localStorage.getItem(KEY) || people[0]; } catch { return people[0]; }
 }
 export function useMe(): [string, (p: string) => void] {
   const db = useDB(); const sync = useSync();
-  const people = db.settings.people || ['Luana', 'Pedro'];
+  const people = peopleOf(db.settings);
   const me = byEmail(sync.email, db.settings.emails) || (() => { try { return localStorage.getItem(KEY) || people[0]; } catch { return people[0]; } })();
   const set = (p: string) => {
     try { localStorage.setItem(KEY, p); } catch { /* */ }

@@ -53,7 +53,7 @@ export default function Visited() {
 
   return (
     <div className="stack-lg">
-      <div><span className="eyebrow">{db.settings.spaceName || 'Pelu Mundo'}</span><h1>Nosso mapa</h1>
+      <div><span className="eyebrow">{db.settings.spaceName || 'Nossas viagens'}</span><h1>Nosso mapa</h1>
         <p className="muted">Todos os lugares onde vocês já estiveram juntos. Busquem a cidade e marquem.</p></div>
 
       <div className="visit-stats">

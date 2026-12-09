@@ -148,7 +148,7 @@ async function start(s: Session) {
     let space = mem.space && spaces?.some(x => x.space_id === mem.space) ? mem.space : spaces?.[0]?.space_id;
     if (!space) {
       // primeiro aparelho: cria o espaço e sobe tudo o que está aqui
-      const { data: id, error: e2 } = await c.rpc('create_space', { space_name: store!.get().settings.spaceName || 'Pelu Mundo' });
+      const { data: id, error: e2 } = await c.rpc('create_space', { space_name: store!.get().settings.spaceName || 'Nossas viagens' });
       if (e2) throw e2;
       space = id as string;
       mem = { space, hashes: {} }; saveMem();

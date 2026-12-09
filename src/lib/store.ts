@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { get as idbGet, set as idbSet, del as idbDel } from 'idb-keyval';
 import type { DB, Trip } from '../types';
-import { seed } from '../data/seed';
+import { blankSeed } from '../data/seed';
 import { patchAll } from '../data/europa2027';
 import { fetchFile, initSync, removeFile } from './sync';
 
@@ -12,10 +12,11 @@ function load(): DB {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const db = JSON.parse(raw) as DB;
-      if (db && db.version === 1 && Array.isArray(db.trips)) return patchAll({ ...seed(), ...db, settings: { ...seed().settings, ...db.settings } });
+      if (db && db.version === 1 && Array.isArray(db.trips)) return patchAll({ ...blankSeed(), ...db, settings: { ...blankSeed().settings, ...db.settings } });
     }
   } catch { /* armazenamento indisponível */ }
-  return patchAll(seed());
+  // primeira vez neste aparelho: começa vazio (as viagens de cada casal vêm da nuvem do próprio casal)
+  return blankSeed();
 }
 
 let state: DB = load();
@@ -63,7 +64,7 @@ window.addEventListener('storage', e => {
 
 // liga a sincronização com a nuvem (se estiver configurada e a pessoa tiver entrado)
 initSync({ get: () => state, set: replaceDB, subscribe: fn => { subs.add(fn); return () => subs.delete(fn); } });
-export function resetDB() { state = seed(); persist(); subs.forEach(f => f()); }
+export function resetDB() { state = blankSeed(); persist(); subs.forEach(f => f()); }
 
 /* ---------- fotos (IndexedDB) ---------- */
 const urlCache = new Map<string, string>();

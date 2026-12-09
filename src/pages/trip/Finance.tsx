@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDownRight, ArrowUpRight, Check, CircleDashed, Coins, FileSpreadsheet, Loader2, Pencil, Plus, RefreshCw, Target, Trash2, Unlink, Wallet, X } from 'lucide-react';
-import { getDB, updateTrip, updateTrip as upTrip } from '../../lib/store';
+import { getDB, updateTrip, updateTrip as upTrip, useDB } from '../../lib/store';
 import { CURS, SYM, money, rate, useFx, useRateOn, type Cur, type Fx } from '../../lib/fx';
 import { cls, fmtDM, today, uid } from '../../lib/util';
 import type { Expense, ExpenseCat, Finance as Fin, FxBuy, Trip } from '../../types';
 import { OnTrip } from './OnTrip';
 import { getMe } from '../../lib/me';
 import { sheetId, syncSheet } from '../../lib/sheet';
+import { peopleOf } from '../../data/seed';
 
 export const CATS: { id: ExpenseCat; label: string; color: string; emoji: string }[] = [
   { id: 'passagem', label: 'Passagens', color: '#C2577A', emoji: '✈️' },
@@ -283,7 +284,7 @@ function ExpenseForm({ e, t, onClose, save }: { e: Expense | null; t: Trip; onCl
         {f.currency !== 'BRL' && <label className="f">Quanto saiu em reais (opcional, se pagaram no cartão)<input inputMode="decimal" value={f.brl} onChange={x => setF({ ...f, brl: x.target.value })} placeholder="Deixe vazio para usar o CET ou o câmbio do dia" /></label>}
         <div className="grid2">
           <label className="f">Cidade<input list="fin-cities" value={f.city} onChange={x => setF({ ...f, city: x.target.value })} maxLength={60} placeholder="Ex.: Amsterdã" /></label>
-          <label className="f">Quem pagou<div className="seg">{[...(t.travelers && t.travelers < 2 ? [] : ['Luana', 'Pedro']), ''].map(p => <button type="button" key={p || 'x'} className={f.paidBy === p ? 'on' : ''} onClick={() => setF({ ...f, paidBy: p })}>{p || 'Não sei'}</button>)}</div></label>
+          <label className="f">Quem pagou<div className="seg">{[...(t.travelers && t.travelers < 2 ? [] : peopleOf(getDB().settings)), ''].map(p => <button type="button" key={p || 'x'} className={f.paidBy === p ? 'on' : ''} onClick={() => setF({ ...f, paidBy: p })}>{p || 'Não sei'}</button>)}</div></label>
           {f.paidBy && <label className="f">Dividir<div className="seg"><button type="button" className={f.split === 'half' ? 'on' : ''} onClick={() => setF({ ...f, split: 'half' })}>Meio a meio</button><button type="button" className={f.split === 'own' ? 'on' : ''} onClick={() => setF({ ...f, split: 'own' })}>Só de {f.paidBy}</button></div></label>}
           <label className="f">Pago com<input list="fin-via" value={f.via} onChange={x => setF({ ...f, via: x.target.value })} maxLength={40} placeholder="Wise, Revolut, dinheiro…" /></label>
         </div>
@@ -326,7 +327,7 @@ function FxSummary({ fin }: { fin: Fin }) {
 
 /** Saldo entre os dois: quem pagou o quê e quanto um deve ao outro. */
 function Balance({ fin, rows, save }: { fin: Fin; rows: { e: Expense; v: number }[]; save: (fn: (f: Fin) => void) => void }) {
-  const [A, B] = ['Luana', 'Pedro'];
+  const [A, B] = peopleOf(useDB().settings);
   const shared = rows.filter(r => r.e.paidBy && r.e.status === 'pago');
   if (!shared.length && !(fin.settles || []).length) return (
     <section className="card pad bal empty"><b>Saldo entre vocês</b><p className="muted small">Ao lançar um gasto, escolham "Quem pagou". O app soma e mostra quem deve quanto, como no Wanderlog. Os gastos antigos sem essa informação ficam de fora.</p></section>
